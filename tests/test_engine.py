@@ -535,11 +535,10 @@ def test_measurements_are_kept_at_fixed_ages_and_zeros_are_unknown(monkeypatch):
     assert set(ch["snaps"]) == {"48", "72"} and ch["public"]  # counted views prove that it is visible
 
 
-def test_accepted_is_not_counted_as_public(monkeypatch):
-    monkeypatch.setattr(app, "fetch_json", lambda *a, **k: {"message": "Something went wrong"})
+def test_accepted_is_not_counted_as_public():
     ch = {"status": "sent", "url": "https://www.tiktok.com/@x/video/1"}
     assert not app.is_public("tiktok", ch) and not app.is_public("instagram", ch) and app.is_public("youtube", ch)
-    monkeypatch.setattr(app, "fetch_json", lambda *a, **k: {"author_url": "u"})
+    ch["metrics"] = {"views": 3}
     assert app.is_public("tiktok", ch) and not app.is_public("tiktok", {**ch, "status": "scheduled"})
 
 

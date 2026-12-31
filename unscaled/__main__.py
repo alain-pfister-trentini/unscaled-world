@@ -3,12 +3,10 @@ import argparse
 import os
 import sys
 import time
-import urllib.parse
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from . import adaptive, config, cost, dashboard, growth, ideas, publish, quality, render, store, trends
-from .net import fetch_json
 
 
 def produce(posts, tr, seed, focus=None):
@@ -43,17 +41,9 @@ def clean(metrics, pf, duration):
 
 
 def is_public(pf, ch):
-    """Proof beyond 'the service says sent': YouTube's own privacy status, TikTok's public embed, or counted views."""
-    if ch["status"] != "sent":
-        return False
-    if pf == "youtube" or (ch.get("metrics") or {}).get("views"):
-        return True
-    if pf == "tiktok" and "tiktok.com/" in (ch.get("url") or ""):
-        try:
-            return bool(fetch_json("https://www.tiktok.com/oembed?url=" + urllib.parse.quote(ch["url"], safe=""), tries=1).get("author_url"))
-        except Exception:
-            return False
-    return False
+    """Proof beyond 'the service says sent': YouTube's own privacy status, otherwise views counted by the platform.
+    TikTok's oEmbed is no proof, it also answers for videos that do not exist."""
+    return ch["status"] == "sent" and (pf == "youtube" or bool((ch.get("metrics") or {}).get("views")))
 
 
 def sync(hub, posts, chans=None):
