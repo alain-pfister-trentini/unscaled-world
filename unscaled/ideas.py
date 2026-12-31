@@ -16,7 +16,23 @@ KNOWN = ("USA CAN MEX BRA ARG CHL PER COL BOL ECU PRY URY CUB GRL ISL GBR IRL FR
 WEIGHTS = {"popularity": .20, "velocity": .15, "competition": .10, "relevance": .15, "virality": .25, "effort": .05,
            "monetisation": .10}
 EST = {"true_size": (.5, .95, .8, .7), "shape_quiz": (.4, .85, .9, .6), "half_world": (.7, .9, .8, .8),
-       "race": (.5, .7, .8, .7), "quake_week": (.7, .7, .8, .5)}
+       "race": (.5, .7, .8, .7), "quake_week": (.7, .7, .8, .5), "further_north": (.6, .9, .9, .7)}
+
+
+# Western European cities look further south than North American ones because their winters are mild.
+EUROPE = ("Rome/ITA Milan/ITA Naples/ITA Paris/FRA Marseille/FRA Lyon/FRA London/GBR Edinburgh/GBR Dublin/IRL Madrid/ESP "
+          "Barcelona/ESP Berlin/DEU Munich/DEU Hamburg/DEU Amsterdam/NLD Brussels/BEL Vienna/AUT Zurich/CHE Geneva/CHE "
+          "Oslo/NOR Stockholm/SWE").split()
+AMERICA = ("New York/USA|Chicago/USA|Boston/USA|Washington, D.C./USA|Los Angeles/USA|Denver/USA|Seattle/USA|Detroit/USA|"
+           "Philadelphia/USA|Minneapolis/USA|San Francisco/USA|Toronto/CAN|Montreal/CAN|Ottawa/CAN|Vancouver/CAN|Calgary/CAN|"
+           "Winnipeg/CAN|Edmonton/CAN|Halifax/CAN").split("|")
+
+
+@lru_cache(1)
+def city_pairs():
+    from .data import cities
+    C = cities()
+    return [(a, b) for a in EUROPE for b in AMERICA if a in C and b in C and 1 <= C[a]["lat"] - C[b]["lat"] <= 12]
 
 
 @lru_cache(1)
@@ -63,6 +79,18 @@ def candidates(fmt, trends, rng):
         for _ in range(12):  # one country per difficulty tier, easy to hard
             cs = [pool[i * q + int(rng.integers(q))] for i in range(4)]
             out.append(((tuple(cs),), cs, .7))
+        return out
+    if fmt == "further_north":
+        pool = [p for p in city_pairs() if ok([k.split("/")[1] for k in p])]
+        out = []
+        for _ in range(12):
+            pick, seen = [], set()
+            for j in rng.permutation(len(pool)):
+                if not seen & set(pool[j]) and len(pick) < 3:
+                    pick.append(pool[j])
+                    seen |= set(pool[j])
+            if len(pick) == 3:
+                out.append(((tuple(pick),), sorted({k.split("/")[1] for p in pick for k in p}), .75))
         return out
     if fmt == "half_world":
         return [((i,), [], .75) for i in F.HALVES]

@@ -1,0 +1,39 @@
+name: Rehearsal
+# dry-run: full daily cycle against a simulated Buffer. check: real account, drafts and one private upload only.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [dry-run, check]
+        default: check
+permissions:
+  contents: read
+concurrency:
+  group: operate
+jobs:
+  rehearse:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with: {python-version: "3.13", cache: pip}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with: {path: models, key: kokoro-v1.0-int8}
+      - run: sudo apt-get update -q && sudo apt-get install -y -q libegl1 libgl1 ffmpeg
+      - run: pip install -q -r requirements.txt
+      - name: Dry run
+        if: inputs.mode == 'dry-run'
+        run: python -m unscaled dry-run
+      - name: Integration check
+        if: inputs.mode == 'check'
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_ORG_ID: ${{ vars.BUFFER_ORG_ID }}
+        run: python -m unscaled check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with: {name: rehearsal, path: out, retention-days: 7, if-no-files-found: ignore}

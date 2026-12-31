@@ -29,15 +29,15 @@ def table(head, rows, empty):
 def owner_actions(status):
     out = []
     if not status.get("connected"):
-        out.append("Konten anlegen und mit Buffer verbinden, BUFFER_API_KEY hinterlegen (docs/OPERATIONS.md)")
+        out.append("Konten anlegen, mit Buffer verbinden und das Secret BUFFER_API_KEY hinterlegen (docs/OPERATIONS.md)")
     for pf in publish.PLATFORMS:
         if status.get("connected") and pf not in status.get("channels", {}):
             out.append(f"{pf}: Kanal in Buffer verbinden")
     for pf, c in status.get("channels", {}).items():
         if c["problem"]:
             out.append(f"{pf}: {c['problem']}")
-    if not status.get("publishing_enabled"):
-        out.append("Repository-Variable PUBLISH_ENABLED auf true setzen")
+    if status.get("paused"):
+        out.append("Betrieb ist über die Variable PUBLISH_PAUSED angehalten")
     return out
 
 
@@ -83,7 +83,7 @@ th{{color:var(--mut);font-weight:500;font-size:13px}}a{{color:var(--acc)}}</styl
 <h2>Geplant und zuletzt verarbeitet</h2>{table(['Beitrag', 'Plattform', 'Termin (UTC)', 'Status'], [[link(p, c), pf, c['due'][:16].replace('T', ' '), escape(STATUS.get(c['status'], c['status']) + (': ' + c['error'] if c.get('error') else ''))] for p, pf, c in reversed(chans[-24:])], 'Noch nichts geplant.')}
 <h2>Was funktioniert (standardisierte Wirkung, erst ab 48 h Alter)</h2>{table(['Format / Einstieg', 'Messungen', 'Mittel', 'Unsicherheit'], learn, 'Noch keine Messwerte.')}
 <h2>Trends</h2>{table(['Land', 'Dynamik', 'Status'], [[escape(growth_name(c)), f"{t['velocity']:.2f}×", 'gesperrt (sensibel)' if t['veto'] else 'frei'] for c, t in hot], 'Noch keine Trenddaten.')}
-<h2>Betrieb</h2>{table(['Grösse', 'Wert'], [['Rechenzeit GitHub Actions (Monat)', f"{led['runtime_minutes'].get(month, 0)} von max. {CFG['budget']['max_ci_minutes_month']} min"], ['Veröffentlichung aktiviert', 'ja' if status.get('publishing_enabled') else 'nein'], ['Fehler im letzten Lauf', escape('; '.join(status.get('errors', [])) or 'keine')]], '')}
+<h2>Betrieb</h2>{table(['Grösse', 'Wert'], [['Rechenzeit GitHub Actions (Monat)', f"{led['runtime_minutes'].get(month, 0)} von max. {CFG['budget']['max_ci_minutes_month']} min"], ['Freigegebene Plattformen', escape(', '.join(CFG['publishing']['live']) or 'keine')], ['Fehler im letzten Lauf', escape('; '.join(status.get('errors', [])) or 'keine')]], '')}
 <p class=mut>* Follower nur für Plattformen mit verfügbarer Schnittstelle. Fehlende Werte werden nicht geschätzt.</p></html>"""
     (ROOT / "dashboard").mkdir(exist_ok=True)
     (ROOT / "dashboard" / "index.html").write_text(html)

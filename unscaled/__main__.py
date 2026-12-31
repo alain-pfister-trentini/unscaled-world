@@ -1,4 +1,4 @@
-"""python -m unscaled run | preview [format] | dashboard"""
+"""python -m unscaled run | dry-run | check | preview [format] | dashboard"""
 import argparse
 import os
 import sys
@@ -54,10 +54,18 @@ def problem(c):
             "Kanal in Buffer gesperrt" if c["isLocked"] else "Warteschlange in Buffer pausiert" if c["isQueuePaused"] else "")
 
 
+def tripped(posts, pf):
+    """Circuit breaker: repeated platform errors pause that platform until they are a week old."""
+    since = store.now() - timedelta(days=7)
+    bad = [1 for p in posts if (ch := p["channels"].get(pf)) and ch["status"] == "error" and store.parse(ch["due"]) > since]
+    return len(bad) >= config.CFG["publishing"]["max_errors_week"]
+
+
 def run():
     t0, errors = time.time(), []
     st = store.load("status", {})
-    st.update(last_run=store.iso(store.now()), publishing_enabled=os.environ.get("PUBLISH_ENABLED") == "true")
+    st.update(last_run=store.iso(store.now()), paused=publish.paused())
+    st.pop("publishing_enabled", None)
     posts = store.load("posts", [])
     try:
         if not cost.runtime_ok():
@@ -93,9 +101,12 @@ def cycle(st, posts, errors):
         hist[store.now().strftime("%Y-%m-%d")] = st["followers"]
         store.save("followers", hist)
     sync(buf, posts)
-    ready = {pf: c for pf, c in chans.items() if not problem(c)}
+    for pf, c in st["channels"].items():
+        if not c["problem"] and tripped(posts, pf):
+            c["problem"] = "nach mehreren Fehlern automatisch pausiert"
+    ready = {pf: c for pf, c in chans.items() if not st["channels"][pf]["problem"] and pf in config.CFG["publishing"]["live"]}
     if not ready:
-        raise publish.PublishError("no usable channel connected in Buffer")
+        raise publish.PublishError("no released and working channel in Buffer")
     # Buffer itself is asked as well: if saving our state ever failed, days are still not filled twice.
     taken = {p["dueAt"][:10] for p in buf.posts([c["id"] for c in ready.values()], ["scheduled", "sending"]) if p["dueAt"]}
     todo = [d for d in missing_days(posts, ready) if d[0] not in taken]
@@ -154,8 +165,9 @@ def preview(fmt):
 
 
 if __name__ == "__main__":
+    from . import selftest
     ap = argparse.ArgumentParser(prog="unscaled")
-    ap.add_argument("command", choices=["run", "preview", "dashboard"])
+    ap.add_argument("command", choices=["run", "dry-run", "check", "preview", "dashboard"])
     ap.add_argument("format", nargs="?")
     a = ap.parse_args()
-    sys.exit({"run": run, "preview": lambda: preview(a.format), "dashboard": lambda: dashboard.build() or 0}[a.command]())
+    sys.exit({"run": run, "dry-run": selftest.dry_run, "check": selftest.check, "preview": lambda: preview(a.format), "dashboard": lambda: dashboard.build() or 0}[a.command]())

@@ -1,5 +1,6 @@
 name: Operate
-# Daily unattended run: sync metrics, learn, produce, check, schedule. Does nothing until the owner enables it.
+# Daily unattended run: sync metrics, learn, produce, check, schedule.
+# Only platforms listed under "live" in config.toml are used; PUBLISH_PAUSED=true stops everything.
 on:
   schedule:
     - cron: "23 6 * * *"
@@ -11,28 +12,40 @@ permissions:
   contents: write
 jobs:
   run:
-    if: github.ref == 'refs/heads/main' && vars.PUBLISH_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && vars.PUBLISH_PAUSED != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      PUBLISH_PAUSED: ${{ vars.PUBLISH_PAUSED }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.13", cache: pip}
-      - uses: actions/cache@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with: {python-version: "3.13"}
+      - name: Released?
+        id: gate
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: python -c "from unscaled import publish; print('go=' + str(publish.enabled()).lower())" | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        if: steps.gate.outputs.go == 'true'
         with: {path: models, key: kokoro-v1.0-int8}
-      - run: sudo apt-get update -q && sudo apt-get install -y -q libegl1 libgl1 ffmpeg
-      - run: pip install -q -r requirements.txt
+      - name: Install
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libegl1 libgl1 ffmpeg
+          pip install -q -r requirements.txt
       - name: Refresh World Bank data (Mondays)
+        if: steps.gate.outputs.go == 'true'
         run: if [ "$(date -u +%u)" = 1 ]; then python -m unscaled.data indicators || echo "::warning::data refresh failed, keeping previous data"; fi
       - name: Run engine
+        if: steps.gate.outputs.go == 'true'
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           BUFFER_ORG_ID: ${{ vars.BUFFER_ORG_ID }}
-          PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED }}
         run: python -m unscaled run
       - name: Save state
-        if: always()
+        if: always() && steps.gate.outputs.go == 'true'
         run: |
           git config user.name "unscaled-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -41,6 +54,6 @@ jobs:
           git commit -qm "Update state"
           for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
           exit 1
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && steps.gate.outputs.go == 'true'
         with: {name: videos, path: out, retention-days: 7, if-no-files-found: ignore}

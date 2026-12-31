@@ -1,28 +1,32 @@
 # Betrieb
 
-## Einmalige Inbetriebnahme (Eigentümer, ca. 30–45 Minuten)
-1. Eine eigene E-Mail-Adresse für die Marke verwenden, die auch als Kooperationskontakt dient.
-2. Konten `unscaledworld` auf **TikTok**, **Instagram** (als professionelles Konto) und **YouTube** anlegen. Texte und Bilder: unten und in `brand/`.
-3. Gratiskonto bei [Buffer](https://buffer.com) **nur für diese Marke** anlegen und die drei Kanäle verbinden. Kein Abo, keine Zahlungsdaten.
-4. In Buffer unter Settings → API einen Schlüssel erstellen, mit Rechten für Konto lesen, Posts lesen/schreiben, Assets lesen/schreiben und Insights lesen.
-5. In GitHub unter Settings → Secrets and variables → Actions:
-   - Secret `BUFFER_API_KEY` = der Schlüssel (nie in Chat oder Dateien)
-   - Variable `PUBLISH_ENABLED` = `true`
-   - optional Secret `YOUTUBE_API_KEY` (kostenlos) für die YouTube-Abonnentenzahl
-6. Workflow „Operate“ einmal von Hand starten. Danach läuft er täglich.
+## Einmalige Inbetriebnahme
+**Eigentümer** (Identität, Telefonnummer und Zustimmung zu den Bedingungen lassen sich nicht automatisieren):
+1. Eigene E-Mail-Adresse für die Marke anlegen, zugleich Kooperationskontakt.
+2. `unscaledworld` auf TikTok, Instagram (professionelles Konto, Creator) und YouTube anlegen. Texte unten, Bilder in `brand/`.
+3. Gratiskonto bei [Buffer](https://buffer.com) **nur für diese Marke** anlegen und die Kanäle verbinden. Keine Zahlungsdaten.
+4. Buffer → Settings → API: Schlüssel mit Rechten für Konto (lesen), Posts (lesen/schreiben), Assets (lesen/schreiben), Insights (lesen).
+   In GitHub als Actions-Secret `BUFFER_API_KEY` speichern (nie in Chat oder Dateien).
 
-**Mit Schritt 5 gehen Videos ohne weitere Einzelfreigabe öffentlich.**
+**Danach ohne Eigentümer:**
+5. Workflow „Rehearsal“ mit `check`: lädt ein Testvideo hoch, legt auf TikTok und Instagram einen Entwurf an und löscht ihn wieder,
+   und veröffentlicht auf YouTube ein **privates** Testvideo als Zustellnachweis.
+6. Bestandene Plattformen in `config.toml` unter `live` eintragen. Ab dann gehen Videos ohne Einzelfreigabe öffentlich.
+7. Workflow „Operate“ einmal starten und die ersten echten Beiträge auf der Plattform kontrollieren.
+
+TikTok und Instagram haben über Buffer keinen privaten Modus. Dort ist erst der erste öffentliche Beitrag der Zustellnachweis.
 
 ## Was täglich passiert (06:23 UTC)
 Messwerte holen → Trends und Krisenlage prüfen → fehlende Tage (heute bis übermorgen) füllen → Video erzeugen → Qualitäts-Gate →
 in Buffer einplanen → Zustand und Dashboard ins Repo schreiben. Fällt ein Lauf aus, sind die nächsten zwei Tage bereits eingeplant.
 
 ## Notstopp
-- Neue Beiträge: `PUBLISH_ENABLED` auf `false` setzen oder löschen.
+- Neue Beiträge: Repository-Variable `PUBLISH_PAUSED` auf `true` setzen (oder `live = []`).
 - Bereits geplante Beiträge: in Buffer löschen oder die Warteschlange pausieren. Der Schalter in GitHub hält sie **nicht** auf.
 
 ## Schutzmechanismen
-- Kein Schlüssel oder keine Freischaltung: keine Veröffentlichung.
+- Kein Schlüssel oder keine freigegebene Plattform: keine Veröffentlichung.
+- Drei fehlgeschlagene Beiträge innert 7 Tagen pausieren die betroffene Plattform automatisch.
 - Jede gesprochene Zahl muss in der Faktenliste stehen; Flächen brauchen zwei übereinstimmende Quellen.
 - Länder in Kriegen, Territorialkonflikten oder aktuellen Katastrophen sind gesperrt. Ohne aktuelle Nachrichtenlage laufen nur länderneutrale Formate.
 - Vor jedem Einplanen wird Buffer nach demselben Text und demselben Tag gefragt, damit nichts doppelt erscheint.
@@ -45,9 +49,6 @@ Ohne Lizenzdatei bleiben die Rechte am Code vorbehalten.
 - Media Kit ist noch nicht gebaut (sinnvoll erst mit echten Zahlen).
 
 - Einnahmen erfasst nur, was in `state/revenue.json` eingetragen wird (`[{"amount": 100, "source": "…"}]`).
-- Der Themenvorrat reicht für 60 Tage ohne Wiederholung (simuliert). Nach etwa drei Wochen bestehen neue Videos aber überwiegend aus
-  Grössenvergleichen und Quiz. Bis dahin braucht es ein bis zwei neue Serien.
-
 ## Profiltexte
 **TikTok (max. 80 Zeichen):** Maps lie. We measure. 🌍 New map every day.
 

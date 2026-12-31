@@ -8,7 +8,7 @@ import urllib.error
 import urllib.request
 
 from . import store
-from .config import UA
+from .config import CFG, UA
 
 API, UPLOADS = "https://api.buffer.com", "https://uploads.buffer.com/uploads"
 PLATFORMS = ("tiktok", "instagram", "youtube")
@@ -26,6 +26,10 @@ M_CREATE = """mutation Create($input: CreatePostInput!) {
   createPost(input: $input) { __typename ... on PostActionSuccess { post { id status dueAt } } ... on MutationError { message } } }"""
 
 
+M_DELETE = """mutation Delete($id: PostId!) {
+  deletePost(input: {id: $id}) { __typename ... on MutationError { message } } }"""
+
+
 class PublishError(Exception):
     pass
 
@@ -35,8 +39,12 @@ class RateLimited(PublishError):
 
 
 def enabled():
-    """Two independent switches: the key and an explicit go. Anything else means no publishing."""
-    return bool(os.environ.get("BUFFER_API_KEY")) and os.environ.get("PUBLISH_ENABLED") == "true"
+    """Key present, at least one platform released in config.toml, and no owner pause."""
+    return bool(os.environ.get("BUFFER_API_KEY")) and bool(CFG["publishing"]["live"]) and not paused()
+
+
+def paused():
+    return os.environ.get("PUBLISH_PAUSED", "").lower() not in ("", "false", "0")
 
 
 class Buffer:
@@ -118,7 +126,7 @@ class Buffer:
                 return p["id"]
         return None
 
-    def create(self, platform, channel_id, asset_id, variant, due):
+    def payload(self, platform, channel_id, asset_id, variant, due):
         meta = {
             "tiktok": {"tiktok": {"isAiGenerated": True}},  # titles exist only for photo posts
             "instagram": {"instagram": {"type": "reel", "shouldShareToFeed": True, "isAiGenerated": True}},
@@ -128,13 +136,16 @@ class Buffer:
         video = {"id": asset_id}
         if platform != "youtube":
             video["metadata"] = {"thumbnailOffset": 1200}
-        inp = {"channelId": channel_id, "text": variant["text"], "schedulingType": "automatic", "mode": "customScheduled",
+        return {"channelId": channel_id, "text": variant["text"], "schedulingType": "automatic", "mode": "customScheduled",
                "dueAt": store.iso(due), "assets": [{"video": video}], "metadata": meta, "needsApproval": False}
+
+    def create(self, platform, channel_id, asset_id, variant, due):
+        inp = self.payload(platform, channel_id, asset_id, variant, due)
         existing = self.find(channel_id, variant["text"])
         if existing:
             return existing
         try:
-            res = self.gql(M_CREATE, {"input": inp}, tries=1)["createPost"]
+            return self.submit(inp)
         except RateLimited:
             raise
         except PublishError:
@@ -143,9 +154,17 @@ class Buffer:
             if existing:
                 return existing
             raise
+
+    def submit(self, inp):
+        res = self.gql(M_CREATE, {"input": inp}, tries=1)["createPost"]
         if "post" not in res:
-            raise PublishError(f"{platform}: {res.get('message', res['__typename'])}")
+            raise PublishError(f"rejected by Buffer: {res.get('message', res['__typename'])}")
         return res["post"]["id"]
+
+    def delete(self, post_id):
+        res = self.gql(M_DELETE, {"id": post_id}, tries=1)["deletePost"]
+        if "message" in res:
+            raise PublishError(f"delete failed: {res['message']}")
 
     def details(self, post_id):
         return self.gql(Q_METRICS, {"id": post_id})["post"]

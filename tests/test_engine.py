@@ -1,4 +1,3 @@
-import io
 import json
 import urllib.error
 from datetime import datetime, timedelta, timezone
@@ -7,13 +6,13 @@ import numpy as np
 import pytest
 
 from unscaled import __main__ as app
-from unscaled import config, cost, formats, geo, growth, ideas, publish, quality, store, trends
+from unscaled import config, cost, formats, geo, growth, ideas, publish, quality, selftest, store, trends
 
 
 @pytest.fixture(autouse=True)
 def isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "STATE", tmp_path / "state")
-    for k in ("BUFFER_API_KEY", "PUBLISH_ENABLED", "BUFFER_ORG_ID", "YOUTUBE_API_KEY"):
+    for k in ("BUFFER_API_KEY", "PUBLISH_PAUSED", "BUFFER_ORG_ID", "YOUTUBE_API_KEY"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(app.dashboard, "ROOT", tmp_path)
     monkeypatch.setattr(app.time, "sleep", lambda s: None)
@@ -49,6 +48,8 @@ def test_disagreeing_area_sources_are_rejected():
 def all_stories():
     yield formats.true_size("GRL", "AUS", "lying")
     yield formats.shape_quiz(("ITA", "CHL", "VNM", "LAO"), "last")
+    for h in formats.HOOKS["further_north"]:
+        yield formats.further_north(ideas.city_pairs()[:1] + ideas.city_pairs()[-1:], h)
     for i in formats.HALVES:
         for h in formats.HOOKS["half_world"]:
             yield i, h, formats.half_world
@@ -168,34 +169,7 @@ def test_budget_fails_closed():
 
 
 # --- publishing
-class FakeBuffer:
-    """Stands in for the network layer; keeps posts like the real service."""
-    def __init__(self):
-        self.posts, self.lose_reply, self.uploads = [], False, 0
-
-    def __call__(self, req, timeout=0):
-        if "uploads" in req.full_url:
-            self.uploads += 1
-            return io.BytesIO(json.dumps({"id": "a1", "status": "ready"}).encode())
-        b = json.loads(req.data)
-        q, v = b["query"], b["variables"]
-        if q == publish.Q_ACCOUNT:
-            d = {"account": {"organizations": [{"id": "o", "name": "n"}]}}
-        elif q == publish.Q_CHANNELS:
-            d = {"channels": [{"id": pf, "service": pf, "name": pf, "serviceId": "s", "isDisconnected": pf == "youtube",
-                               "isLocked": False, "isQueuePaused": False, "externalLink": None} for pf in publish.PLATFORMS]}
-        elif q == publish.Q_POSTS:
-            d = {"posts": {"edges": [{"node": p} for p in self.posts if p["channelId"] in v["ch"]],
-                           "pageInfo": {"hasNextPage": False, "endCursor": None}}}
-        elif q == publish.M_CREATE:
-            i = v["input"]
-            self.posts.append({"id": f"p{len(self.posts)}", "channelId": i["channelId"], "text": i["text"], "dueAt": i["dueAt"]})
-            if self.lose_reply:
-                raise urllib.error.URLError("connection lost after send")
-            d = {"createPost": {"__typename": "PostActionSuccess", "post": {"id": self.posts[-1]["id"]}}}
-        else:
-            d = {"post": {"status": "sent", "externalLink": "u", "error": None, "metricsUpdatedAt": None, "metrics": [{"type": "views", "value": 0}]}}
-        return io.BytesIO(json.dumps({"data": d}).encode())
+FakeBuffer = lambda: selftest.SimulatedBuffer(disconnected=("youtube",))
 
 
 def make(fake):
@@ -213,8 +187,11 @@ def test_lost_reply_and_repeat_never_duplicate():
     assert b.create("tiktok", "tiktok", "a1", v, store.now()) == a and len(f.posts) == 1
 
 
-def test_run_without_go_does_nothing(monkeypatch):
+@pytest.mark.parametrize("live,paused", [([], ""), (["tiktok"], "true")])
+def test_run_without_go_does_nothing(monkeypatch, live, paused):
     monkeypatch.setenv("BUFFER_API_KEY", "k")
+    monkeypatch.setenv("PUBLISH_PAUSED", paused)
+    monkeypatch.setitem(config.CFG["publishing"], "live", live)
     monkeypatch.setattr(app, "cycle", lambda *a: pytest.fail("must not publish"))
     assert app.run() == 0
 
@@ -222,7 +199,7 @@ def test_run_without_go_does_nothing(monkeypatch):
 def test_full_cycle_is_idempotent(monkeypatch, tmp_path):
     f = FakeBuffer()
     monkeypatch.setenv("BUFFER_API_KEY", "k")
-    monkeypatch.setenv("PUBLISH_ENABLED", "true")
+    monkeypatch.setitem(config.CFG["publishing"], "live", list(publish.PLATFORMS))
     real = publish.Buffer
     monkeypatch.setattr(publish, "Buffer", lambda key: real(key, f))
     monkeypatch.setattr(trends, "collect", lambda codes: CALM)
@@ -238,6 +215,9 @@ def test_full_cycle_is_idempotent(monkeypatch, tmp_path):
     assert app.run() == 0 and len(f.posts) == n == 6
     (config.STATE / "posts.json").unlink()  # even lost state must not lead to double posting
     assert app.run() == 0 and len(f.posts) == n
+    # an unreleased platform is never used, repeated errors pause a platform
+    monkeypatch.setitem(config.CFG["publishing"], "live", ["youtube"])
+    assert app.run() == 1 and len(f.posts) == n
     assert "neu verbinden" in (tmp_path / "dashboard" / "index.html").read_text()
 
 
@@ -253,3 +233,45 @@ def test_corrupt_state_stops_instead_of_republishing(tmp_path):
     (config.STATE / "posts.json").write_text("{broken")
     with pytest.raises(json.JSONDecodeError):
         store.load("posts", [])
+
+
+def test_repeated_errors_trip_the_breaker():
+    err = lambda days: {"channels": {"tiktok": {"status": "error", "due": store.iso(store.now() - timedelta(days=days))}}}
+    assert app.tripped([err(1), err(2), err(3)], "tiktok")
+    assert not app.tripped([err(1), err(2), err(9)], "tiktok") and not app.tripped([err(1)] * 3, "youtube")
+
+
+def test_integration_check_leaves_no_public_or_draft_post(monkeypatch, tmp_path):
+    f = selftest.SimulatedBuffer()
+    monkeypatch.setenv("BUFFER_API_KEY", "k")
+    monkeypatch.setattr(config, "OUT", tmp_path)
+    monkeypatch.setattr(selftest.render, "render", lambda beats, out, seed: (out.mkdir(), (out / "video.mp4").write_bytes(b"x")))
+    monkeypatch.setattr(selftest.quality, "check_video", lambda p: [])
+    sent, submit = [], publish.Buffer.submit
+    monkeypatch.setattr(publish.Buffer, "submit", lambda self, i: (sent.append(i), submit(self, i))[1])
+    real_details = publish.Buffer.details
+    monkeypatch.setattr(publish.Buffer, "details", lambda self, i: {**real_details(self, i), "status": next(
+        "draft" if p["status"] == "draft" else "sent" for p in f.posts if p["id"] == i)})
+    assert selftest.check(client=lambda k: publish.Buffer(k, f), wait=lambda s: None) == 0
+    assert len(sent) == 3
+    for i in sent:
+        assert i.get("saveToDraft") or i["metadata"]["youtube"]["privacy"] == "private"
+    assert [p["channelId"] for p in f.posts] == ["youtube"]
+
+
+@pytest.mark.parametrize("city,lat", [("Rome/ITA", 41.9), ("New York/USA", 40.7), ("Vancouver/CAN", 49.3), ("Oslo/NOR", 59.9)])
+def test_city_latitudes(city, lat):
+    from unscaled import data
+    assert data.cities()[city]["lat"] == pytest.approx(lat, abs=.2)
+
+
+def test_repository_contains_no_secrets_or_private_addresses():
+    import re
+    import subprocess
+    files = subprocess.run(["git", "ls-files"], cwd=config.ROOT, capture_output=True, text=True, check=True).stdout.split()
+    bad = re.compile(r"gh[pousr]_[A-Za-z0-9]{20}|github_pat_[A-Za-z0-9]{10}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE|"
+                     r"[\w.+-]+@(?:gmail|outlook|hotmail|bluewin|icloud|gmx|proton)\.\w+", re.I)
+    assert files
+    for f in files:
+        if not f.endswith((".png", ".ttf", ".gz")):
+            assert not bad.search((config.ROOT / f).read_text()), f

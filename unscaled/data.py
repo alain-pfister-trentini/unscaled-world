@@ -28,6 +28,25 @@ RENAME = {"United States of America": "United States", "People's Republic of Chi
 CRIMEA = (32, 37, 44, 47)  # assigned to Ukraine, following UN General Assembly res. 68/262
 
 
+CITIES_URL = NE_URL.replace("admin_0_countries", "populated_places_simple")
+
+
+def build_cities():
+    out = {}
+    for f in fetch_json(CITIES_URL, timeout=90)["features"]:
+        p = f["properties"]
+        k = f"{p['nameascii']}/{p['adm0_a3']}"
+        if k not in out or p["pop_max"] > out[k]["pop"]:
+            out[k] = {"name": p["name"], "country": p["adm0_a3"], "lat": round(p["latitude"], 2),
+                      "lon": round(p["longitude"], 2), "pop": p["pop_max"]}
+    _write("cities.json.gz", out)
+
+
+@lru_cache(1)
+def cities():
+    return json.loads(gzip.decompress((DATA / "cities.json.gz").read_bytes()))
+
+
 def _write(name, obj):
     DATA.mkdir(exist_ok=True)
     raw = json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode()
@@ -94,4 +113,5 @@ def world_total(ind, year):
 if __name__ == "__main__":
     if "indicators" not in sys.argv:
         build_countries()
+        build_cities()
     build_indicators()

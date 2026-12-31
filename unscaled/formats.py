@@ -632,7 +632,109 @@ def quake_week(feed, hook="count"):
         ["USGS", "Natural Earth"], [])
 
 
+# ---------------------------------------------------------------- which city is further north
+def further_north(pairs, hook="quiz"):
+    """pairs: [(city key, city key)], the first one lies further north although many people guess the other."""
+    C = data.cities()
+    rounds = []
+    for a, b in pairs:
+        a, b = C[a], C[b]
+        d = a["lat"] - b["lat"]
+        if not 1 <= d <= 12:
+            raise Unsuitable("latitudes too close or not surprising")
+        rounds.append((a, b, d, int(round(d * 111.2, -1))))
+    n = len(rounds)
+    world = world_paths(geo.mercator, 6, .06)
+    a0, b0 = rounds[0][:2]
+    hooks = {"quiz": ("Which city is further north? Most maps in our heads get this wrong.", "WHICH IS FURTHER NORTH?"),
+             "claim": (f"{a0['name']} is further north than {b0['name']}. Yes, really.",
+                       f"{a0['name'].upper()} IS NORTH OF {b0['name'].upper()}")}
+    say, headline = hooks[hook]
+
+    def scene(cv, i, reveal, k=1.0):
+        a, b, d, km = rounds[i]
+        pa, pb = (geo.mercator(np.array([c["lon"], c["lat"]])) for c in (a, b))
+        s = min(700 / abs(pa[0] - pb[0]), .14)
+        mid = (pa + pb) / 2
+        cx, cy = W / 2 - mid[0] * s, 860 + mid[1] * s
+        cv.save()
+        cv.clipRect(skia.Rect.MakeXYWH(0, 440, W, 880))
+        draw_world(cv, world, cx, cy, s)
+        xy = [(cx + p[0] * s, cy - p[1] * s) for p in (pa, pb)]
+        if reveal > 0:
+            for (x, y), col, x1 in ((xy[0], AMBER, W), (xy[1], TEAL, W)):
+                cv.drawLine(0, y, x1 * reveal, y, paint(col, 5))
+        cv.restore()
+        for (x, y), c, col, dy in ((xy[0], a, AMBER, -100), (xy[1], b, TEAL, 24)):
+            cv.drawCircle(x, y, 20 * k, paint(INK))
+            cv.drawCircle(x, y, 15 * k, paint(col))
+            f = r.font(48)
+            w = f.measureText(c["name"])
+            tx = min(max(x, 60 + w / 2), W - 60 - w / 2)
+            cv.drawRoundRect(skia.Rect.MakeXYWH(tx - w / 2 - 14, y + dy, w + 28, 68), 14, 14, paint(0xCC0E1526))
+            cv.drawString(c["name"], tx - w / 2, y + dy + 50, f, paint(col))
+
+    outlines = {}
+    for c in {c["country"] for rd in rounds for c in rd[:2]}:
+        polys = [[geo.laea(q, geo.center(c)) for q in p] for p in visible(c)]
+        pts = np.concatenate([p[0] for p in polys])
+        outlines[c] = (r.path_of(polys), (pts.min(0) + pts.max(0)) / 2, 260 / np.ptp(pts, 0).max())
+
+    def cards(cv, i, k):
+        """Both cities side by side in one colour: the map would give the answer away."""
+        a, b = rounds[i][:2]
+        for j, c in enumerate((a, b) if i % 2 else (b, a)):
+            y = 480 + j * 440
+            cv.drawRoundRect(skia.Rect.MakeXYWH(110 - 900 * (1 - k) * (1 - 2 * j), y, 860, 390), 34, 34, paint(0xFF16213C))
+            p, m, s = outlines[c["country"]]
+            shape(cv, p, 290 - 900 * (1 - k) * (1 - 2 * j) - m[0] * s, y + 195 + m[1] * s, s, LAND, 1, None)
+            text(cv, c["name"], y + 145, 72, WHITE, x=680 - 900 * (1 - k) * (1 - 2 * j), maxw=500, max_lines=2)
+
+    def d_hook(cv, t, d):
+        text(cv, headline, 225, 80)
+        if hook == "quiz":
+            cards(cv, 0, 1)
+        else:
+            scene(cv, 0, ease(t / d), max(pop(t / .4), .01))
+
+    def guess(i):
+        def d(cv, t, dur):
+            text(cv, "FURTHER NORTH?", 230, 84, max_lines=1)
+            text(cv, f"Round {i + 1} of {n}", 345, 44, MUTED, head=False)
+            cards(cv, i, ease(t / .35) if i else 1)
+            left = 1 - t / dur
+            cv.drawRoundRect(skia.Rect.MakeXYWH(170, 1385, 740, 22), 11, 11, paint(LAND))
+            cv.drawRoundRect(skia.Rect.MakeXYWH(170, 1385, 740 * left, 22), 11, 11, paint(CORAL if left < .35 else TEAL))
+        return d
+
+    def answer(i):
+        a, b, diff, km = rounds[i]
+
+        def d(cv, t, dur):
+            text(cv, a["name"].upper(), 230, 100, AMBER, max_lines=1)
+            scene(cv, i, ease(t / .7))
+            text(cv, f"{a['lat']:.1f}° N  vs  {b['lat']:.1f}° N", 1340, 46, WHITE, head=False)
+        return d
+    beats = [Beat(say, d_hook, .2, 2.4, [(0, "boom")])]
+    for i, (a, b, diff, km) in enumerate(rounds):
+        if i or hook == "quiz":
+            beats.append(Beat(f"{a['name']} or {b['name']}?" if i % 2 else f"{b['name']} or {a['name']}?", guess(i), .1, 3.0,
+                              [(0, "pop")] + [(-x, "tick") for x in (1.0, .5)]))
+        beats.append(Beat(f"{a['name']}, by about {km} kilometers.", answer(i), .5, 2.4, [(0, "whoosh"), (.6, "ding")]))
+    beats.append(Beat("Ocean currents keep western Europe mild, so it feels further south than it is.",
+                      outro("How many did you get right?"), .7, 3.0))
+    return Story(
+        "further_north", "further_north:" + "|".join(sorted(f"{a['name']}>{b['name']}" for a, b, *_ in rounds)), hook, beats,
+        "Which city is further north?" if hook == "quiz" else f"{a0['name']} is further north than {b0['name']}",
+        "\n".join(f"{a['name']} {a['lat']:.1f}° N, {b['name']} {b['lat']:.1f}° N" for a, b, *_ in rounds)
+        + "\nMild ocean currents make western Europe feel further south than it is.",
+        ["geography", "maps", "quiz", "cities", "didyouknow"],
+        [f"{a['name']} {a['lat']} N, {b['name']} {b['lat']} N, difference {d:.2f} degrees = about {km} km" for a, b, d, km in rounds],
+        ["Natural Earth"], sorted({c["country"] for a, b, *_ in rounds for c in (a, b)}))
+
+
 BUILDERS = {"true_size": true_size, "shape_quiz": shape_quiz, "half_world": half_world, "race": race,
-            "quake_week": quake_week}
+            "quake_week": quake_week, "further_north": further_north}
 HOOKS = {"true_size": ["lying", "versus", "real"], "shape_quiz": ["all", "last"], "half_world": ["guess", "just"],
-         "race": ["crown", "years"], "quake_week": ["count", "map"]}
+         "race": ["crown", "years"], "quake_week": ["count", "map"],
+         "further_north": ["quiz", "claim"]}

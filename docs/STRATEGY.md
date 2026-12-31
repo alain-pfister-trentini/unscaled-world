@@ -45,7 +45,7 @@ Quiz ist als Serie in der gewählten Nische enthalten.
   ([SponsorRadar](https://sponsorradar.com/brands/geoguessr), automatisch erkannt, nicht bestätigt).
 - F: YouTube stuft generische, repetitive, schablonenhafte Inhalte als nicht monetarisierbar ein
   ([TechCrunch](https://techcrunch.com/2026/07/20/youtube-clarifies-policies-around-ai-slop-and-upsetting-videos/)).
-  **Grösstes strategisches Risiko.** Gegenmittel: fünf verschiedene Serien, keine doppelten Themen, eigene Berechnungen, Quellenangaben.
+  **Grösstes strategisches Risiko.** Gegenmittel: sechs verschiedene Serien, keine doppelten Themen, eigene Berechnungen, Quellenangaben.
 - F: YouTube verschärft die Schwellen des Partnerprogramms ab 1.2.2027 deutlich
   ([Tubefilter](https://www.tubefilter.com/2026/08/10/youtube-partner-program-ad-eligibility-requirements-shorts/)).
   Kooperationen sind deshalb der erste realistische Einnahmeweg, nicht Werbeanteile.
