@@ -3,6 +3,7 @@ YouTube through Google's own API (youtube.py). No platform restriction is bypass
 import base64
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -16,12 +17,15 @@ PLATFORMS = ("tiktok", "instagram", "youtube")
 Q_ACCOUNT = "query Account { account { organizations { id name } } }"
 Q_CHANNELS = """query Channels($org: OrganizationId!) {
   channels(input: {organizationId: $org}) { id service name serviceId isDisconnected isLocked isQueuePaused externalLink } }"""
-Q_POSTS = """query Posts($org: OrganizationId!, $ch: [ChannelId!], $st: [PostStatus!], $after: String) {
-  posts(first: 50, after: $after, input: {organizationId: $org, filter: {channelIds: $ch, status: $st}}) {
-    edges { node { id channelId text status dueAt sentAt externalLink error { message } } }
+Q_POSTS = """query Posts($org: OrganizationId!, $ch: [ChannelId!], $st: [PostStatus!], $after: String, $due: DateTimeComparator) {
+  posts(first: 50, after: $after, input: {organizationId: $org, sort: [{field: dueAt, direction: desc}],
+                                          filter: {channelIds: $ch, status: $st, dueAt: $due}}) {
+    edges { node { id channelId text status dueAt sentAt externalLink error { message } metricsUpdatedAt metrics { type value } } }
     pageInfo { endCursor hasNextPage } } }"""
 Q_METRICS = """query Metrics($id: PostId!) {
   post(input: {id: $id}) { id status sentAt externalLink error { message } metricsUpdatedAt metrics { type value } } }"""
+Q_LIMITS = """query Limits($ch: [ChannelId!]!, $date: DateTime) {
+  dailyPostingLimits(input: {channelIds: $ch, date: $date}) { channelId limit } }"""
 M_CREATE = """mutation Create($input: CreatePostInput!) {
   createPost(input: $input) { __typename ... on PostActionSuccess { post { id status dueAt } } ... on MutationError { message } } }"""
 
@@ -52,7 +56,7 @@ class Buffer:
     def __init__(self, key, opener=urllib.request.urlopen):
         self._auth = {"Authorization": f"Bearer {key}", "User-Agent": UA}
         self._open = opener
-        self.org, self._assets = None, {}
+        self.org, self._assets, self.left = None, {}, {}  # left: requests remaining, as reported by Buffer
 
     def gql(self, query, variables=None, tries=3):
         """Only for calls that are safe to repeat; create_post passes tries=1."""
@@ -62,6 +66,8 @@ class Buffer:
             try:
                 with self._open(req, timeout=60) as r:
                     res = json.loads(r.read())
+                    if h := getattr(r, "headers", None):
+                        self.left.update({k: int(n) for k, n in re.findall(r'"(\w+)";\s*r=(-?\d+)', ", ".join(h.get_all("RateLimit") or []))})
                 break
             except urllib.error.HTTPError as e:
                 if e.code == 429:
@@ -109,10 +115,10 @@ class Buffer:
             raise PublishError(f"asset not ready: {a.get('status')}")
         return a["id"]
 
-    def posts(self, channel_ids, statuses):
-        after, out = None, []
-        for _ in range(4):
-            d = self.gql(Q_POSTS, {"org": self.org, "ch": channel_ids, "st": statuses, "after": after})["posts"]
+    def posts(self, channel_ids, statuses, since=None):
+        after, out, due = None, [], {"start": store.iso(since)} if since else None
+        for _ in range(6):
+            d = self.gql(Q_POSTS, {"org": self.org, "ch": channel_ids, "st": statuses, "after": after, "due": due})["posts"]
             out += [e["node"] for e in d["edges"]]
             if not d["pageInfo"]["hasNextPage"]:
                 break
@@ -141,7 +147,18 @@ class Buffer:
                "dueAt": store.iso(due), "assets": [{"video": video}], "metadata": meta, "needsApproval": False}
 
     def scheduled_days(self, channel_ids):
-        return {p["dueAt"][:10] for p in self.posts(channel_ids, ["scheduled", "sending"]) if p["dueAt"]}
+        """One entry per waiting post, so the length is the used queue."""
+        return [p["dueAt"][:10] for p in self.posts(channel_ids, ["scheduled", "sending"]) if p["dueAt"]]
+
+    def capacity(self, channel_id, waiting, day):
+        """How many more posts fit into the queue. The network's own daily limit is respected as well."""
+        limits = self.gql(Q_LIMITS, {"ch": [channel_id], "date": day + "T12:00:00Z"})["dailyPostingLimits"]
+        per_day = next((x["limit"] for x in limits if x["channelId"] == channel_id), None)
+        return max(CFG["publishing"]["queue_limit"] - len(waiting), 0), per_day
+
+    def batch(self, channel_ids, since):
+        """Status and metrics of all recent posts in very few requests: {post id: details}."""
+        return {p["id"]: p for p in self.posts(channel_ids, ["scheduled", "sending", "sent", "error"], since)}
 
     def publish(self, platform, channel_id, path, variant, due):
         if path not in self._assets:
@@ -207,6 +224,21 @@ class Hub:
 
     def scheduled_days(self, ready):
         return {pf: self.route[pf].scheduled_days([c["id"]]) for pf, c in ready.items()}
+
+    def capacity(self, ready, waiting, day):
+        return {pf: self.route[pf].capacity(c["id"], waiting[pf], day) for pf, c in ready.items()}
+
+    def batch(self, chans, since):
+        """Buffer posts by id. Services without a bulk query are asked post by post."""
+        out = {}
+        for c in self.clients:
+            ids = [chans[pf]["id"] for pf, r in self.route.items() if r is c]
+            if hasattr(c, "batch") and ids:
+                out.update(c.batch(ids, since))
+        return out
+
+    def limits(self):
+        return next((c.left for c in self.clients if isinstance(c, Buffer)), {})
 
     def publish(self, pf, *args):
         return self.route[pf].publish(pf, *args)

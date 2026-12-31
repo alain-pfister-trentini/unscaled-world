@@ -29,7 +29,7 @@ Google und Buffer verlangen wahre Angaben zur Person. Ein Google-Konto genügt a
 TikTok und Instagram haben über Buffer keinen privaten Modus. Dort ist erst der erste öffentliche Beitrag der Zustellnachweis.
 
 ## Was täglich passiert (06:23 UTC)
-Messwerte holen → Trends und Krisenlage prüfen → fehlende Tage (heute bis übermorgen) füllen → Video erzeugen → Qualitäts-Gate →
+Messwerte holen → Frequenz und Zeiten entscheiden ([ADAPTIVE.md](ADAPTIVE.md)) → Trends und Krisenlage prüfen → fehlende Tage (heute bis übermorgen) füllen → Video erzeugen → Qualitäts-Gate →
 in Buffer einplanen → Zustand und Dashboard ins Repo schreiben. Fällt ein Lauf aus, sind die nächsten zwei Tage bereits eingeplant.
 
 ## Notstopp

@@ -43,6 +43,10 @@ def runtime_ok():
     return ledger()["runtime_minutes"].get(store.now().strftime("%Y-%m"), 0) < CFG["budget"]["max_ci_minutes_month"]
 
 
+def runtime_share():
+    return ledger()["runtime_minutes"].get(store.now().strftime("%Y-%m"), 0) / CFG["budget"]["max_ci_minutes_month"]
+
+
 def add_runtime(minutes):
     led = ledger()
     k = store.now().strftime("%Y-%m")

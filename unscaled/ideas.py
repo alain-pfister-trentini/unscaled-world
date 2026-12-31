@@ -101,8 +101,8 @@ def candidates(fmt, trends, rng):
     raise ValueError(fmt)
 
 
-def next_story(posts, trends, seed):
-    """Best allowed idea; decisions are logged so every choice can be traced."""
+def next_story(posts, trends, seed, focus=None):
+    """Best allowed idea, with focus one about that country; decisions are logged so every choice can be traced."""
     rng = growth.rng_for(seed)
     used = {p["key"] for p in posts}
     recent = posts[-6:]
@@ -110,9 +110,9 @@ def next_story(posts, trends, seed):
     last = [p["format"] for p in posts[-2:]]
     order = growth.format_order(posts, rng)
     order = [f for f in order if f not in last] + [f for f in order if f in last]
-    for fmt in order:
+    for fmt in ["true_size"] if focus else order:
         try:
-            cands = candidates(fmt, trends, rng)
+            cands = [c for c in candidates(fmt, trends, rng) if not focus or focus in c[1]]
         except Exception as e:
             store.log("idea_source_failed", format=fmt, error=str(e)[:200])
             continue

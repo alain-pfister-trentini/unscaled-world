@@ -31,6 +31,8 @@ class SimulatedBuffer:
         elif q == publish.Q_POSTS:
             d = {"posts": {"edges": [{"node": p} for p in self.posts if p["channelId"] in v["ch"]],
                            "pageInfo": {"hasNextPage": False, "endCursor": None}}}
+        elif q == publish.Q_LIMITS:
+            d = {"dailyPostingLimits": [{"channelId": c, "limit": 25} for c in v["ch"]]}
         elif q == publish.M_CREATE:
             i = v["input"]
             self.posts.append({"id": f"p{len(self.posts)}", "channelId": i["channelId"], "text": i["text"],

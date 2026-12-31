@@ -108,7 +108,11 @@ class YouTube:
         return self.get("videos", part="snippet,status", id=",".join(ids), maxResults=50)["items"] if ids else []
 
     def scheduled_days(self, channel_ids):
-        return {v["status"]["publishAt"][:10] for v in self.recent() if v["status"].get("publishAt")}
+        return [v["status"]["publishAt"][:10] for v in self.recent() if v["status"].get("publishAt")]
+
+    def capacity(self, channel_id, waiting, day):
+        """No queue limit; the free quota of 100 uploads a day is far above max_per_day."""
+        return 100, None
 
     def find(self, text):
         return next((v["id"] for v in self.recent() if norm(v["snippet"]["description"]) == norm(text)), None)

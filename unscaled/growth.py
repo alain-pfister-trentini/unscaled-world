@@ -1,36 +1,59 @@
-"""Growth engine: Thompson sampling over formats, hooks and posting slots, from real metrics only."""
+"""Growth engine: Thompson sampling over formats and hooks, from real metrics only. Times and frequency: adaptive.py."""
 import math
 from statistics import mean, pstdev
 
 import numpy as np
 
-from . import store
 from .config import CFG
 
-MIN_AGE_H = 48
+MIN_POSTS = 8  # measured posts per platform before anything is learned from it
+# What counts as success. A platform that does not report a component is judged on the others.
+WEIGHTS = {"follows": .35, "watched": .30, "reach": .20, "engagement": .15}
 
 
-def rewards(posts, now=None):
-    """[(post, platform, reward)] with reward standardised per platform, so platforms are comparable."""
-    now = now or store.now()
+def components(p, ch):
+    """Raw components of one post at an age of 72 h; retention and follows arrive later and are taken as last reported."""
+    s, m = (ch.get("snaps") or {}).get("72") or {}, ch.get("metrics") or {}
+    if ch.get("status") != "sent" or not s.get("views"):
+        return None
+    out = {"reach": math.log1p(s["views"])}
+    if "avgViewPercentage" in m:
+        out["watched"] = min(m["avgViewPercentage"], 150)
+    if any(k in s for k in ("likes", "comments", "saves", "shares")):
+        # the constants pull posts with few views towards an ordinary rate
+        out["engagement"] = (s.get("likes", 0) + 2 * s.get("comments", 0) + 2 * s.get("saves", 0) + 3 * s.get("shares", 0) + 6) / (s["views"] + 200)
+    if "follows" in m:
+        out["follows"] = (m["follows"] + 1) / (m.get("views", s["views"]) + 500)
+    return out
+
+
+def rewards(posts):
+    """[(post, platform, reward)]: weighted z-scores within each platform, limited so that one outlier decides nothing."""
     raw = {}
     for p in posts:
         for pf, ch in p["channels"].items():
-            m = ch.get("metrics") or {}
-            views = m.get("views") or m.get("impressions") or m.get("reach")
-            if ch.get("status") != "sent" or not views:
-                continue
-            if (now - store.parse(ch["due"])).total_seconds() < MIN_AGE_H * 3600:
-                continue
-            depth = (m.get("shares", 0) * 3 + m.get("saves", 0) * 2 + m.get("comments", 0) * 2 + m.get("likes", 0)
-                     + m.get("follows", 0) * 5) / views
-            # share of the video watched, the signal feeds reward most; 70 % is a neutral guess until it is reported
-            watched = min(m.get("avgViewPercentage", 70), 150) / 100
-            raw.setdefault(pf, []).append((p, math.log1p(views) + 4 * min(depth, .5) + 2 * watched))
+            if c := components(p, ch):
+                raw.setdefault(pf, []).append((p, c))
     out = []
     for pf, items in raw.items():
-        mu, sd = mean(x for _, x in items), pstdev([x for _, x in items]) or 1
-        out += [(p, pf, (x - mu) / sd) for p, x in items]
+        if len(items) < MIN_POSTS:
+            continue
+        if sum("watched" in c for _, c in items) >= MIN_POSTS:  # longer videos are watched less completely
+            w = [(math.log(p.get("duration") or 20), c) for p, c in items if "watched" in c]
+            x, y = np.array([a for a, _ in w]), np.array([c["watched"] for _, c in w])
+            slope = min(float(np.polyfit(x, y, 1)[0]), 0) if np.ptp(x) > .1 else 0
+            for a, c in w:
+                c["watched"] -= slope * (a - x.mean())
+        z = [{} for _ in items]
+        for k in WEIGHTS:
+            v = [c[k] for _, c in items if k in c]
+            if len(v) < MIN_POSTS or not (sd := pstdev(v)):
+                continue
+            for d, (_, c) in zip(z, items):
+                if k in c:
+                    d[k] = max(-2, min(2, (c[k] - mean(v)) / sd))
+        out += [(p, pf, sum(WEIGHTS[k] * v for k, v in d.items()) / sum(WEIGHTS[k] for k in d) if d else 0.0)
+                for (p, _), d in zip(items, z)]
     return out
 
 
@@ -57,12 +80,6 @@ def format_order(posts, rng):
 def pick_hook(fmt, hooks, posts, rng):
     st = arms([p for p in posts if p["format"] == fmt], lambda p, pf: p["hook"])
     return choose(hooks, st, rng)[0]
-
-
-def pick_slot(platform, posts, rng):
-    slots = CFG["publishing"]["slots"][platform]
-    st = arms(posts, lambda p, pf: p["channels"][pf]["slot"], platform)
-    return choose(slots, st, rng, {slots[0]: 1.3})[0]
 
 
 def rng_for(seed):

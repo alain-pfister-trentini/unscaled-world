@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from unscaled import __main__ as app
-from unscaled import config, cost, formats, geo, growth, ideas, publish, quality, selftest, store, trends, youtube
+from unscaled import adaptive, config, cost, formats, geo, growth, ideas, publish, quality, selftest, store, trends, youtube
 
 
 @pytest.fixture(autouse=True)
@@ -143,17 +143,31 @@ def no_network(monkeypatch):
     monkeypatch.setattr(ideas, "fetch_json", deny)
 
 
+def sent(day, pf="tiktok", views=100, watched=70, follows=None, **post):
+    """A public post with a 72 h measurement."""
+    m = {k: v for k, v in (("views", views), ("avgViewPercentage", watched), ("follows", follows)) if v is not None}
+    return {"key": day, "title": "t", "format": "race", "hook": "x", "countries": [], "duration": 20, "day": day, **post,
+            "channels": {pf: {"id": day, "status": "sent", "public": "x", "due": day + "T16:30:00Z", "metrics": m, "snaps": {"72": m}}}}
+
+
 def test_growth_prefers_what_worked():
-    old = store.iso(store.now() - timedelta(days=5))
-    posts = [{"key": str(i), "format": "race" if i % 2 else "true_size", "hook": "x", "countries": [], "channels": {
-        "tiktok": {"status": "sent", "due": old, "slot": "16:30", "metrics": {"views": 100 if i % 2 else 9000}}}} for i in range(40)]
+    posts = [sent("2027-01-05", views=100 if i % 2 else 9000, format="race" if i % 2 else "true_size") for i in range(40)]
     first = [growth.format_order(posts, np.random.default_rng(s))[0] for s in range(60)]
     assert first.count("race") < first.count("true_size")
 
 
-def test_fresh_posts_do_not_count():
-    p = {"format": "race", "hook": "x", "channels": {"tiktok": {"status": "sent", "due": store.iso(store.now()), "metrics": {"views": 9}}}}
-    assert growth.rewards([p]) == []
+def test_nothing_is_learned_from_few_or_unmeasured_posts():
+    few = [sent("2027-01-05", views=100 * i) for i in range(1, 8)]
+    blank = sent("2027-01-05")
+    blank["channels"]["tiktok"]["snaps"] = {}
+    assert growth.rewards(few) == [] == growth.rewards([blank] * 20)
+
+
+def test_follower_conversion_beats_mere_views():
+    posts = [sent("2027-01-05", "youtube", views=1000, follows=1) for _ in range(8)]
+    loud, loved = sent("2027-01-05", "youtube", views=4000, follows=0), sent("2027-01-05", "youtube", views=1000, follows=30)
+    r = {id(p): x for p, _, x in growth.rewards([*posts, loud, loved])}
+    assert r[id(loved)] > r[id(loud)]
 
 
 # --- money
@@ -215,7 +229,7 @@ def test_full_cycle_is_idempotent(monkeypatch, tmp_path, yt_env):
     monkeypatch.setattr(publish.Hub, "from_env", classmethod(lambda cls: cls(clients())))
     monkeypatch.setattr(trends, "collect", lambda codes: CALM)
     (tmp_path / "video.mp4").write_bytes(b"x")
-    monkeypatch.setattr(app, "produce", lambda posts, tr, seed: (
+    monkeypatch.setattr(app, "produce", lambda posts, tr, seed, focus=None: (
         formats.half_world(["SP.POP.TOTL", "AG.LND.FRST.K2", "AG.PRD.CREL.MT"][len(posts)]), tmp_path, 20.0))
     monkeypatch.setattr(store, "now", lambda: datetime(2027, 1, 5, 9, tzinfo=timezone.utc))
     assert app.run() == 0
@@ -334,10 +348,8 @@ def test_without_pageviews_large_countries_count_as_better_known(monkeypatch):
 
 
 def test_better_retention_wins_at_equal_views():
-    due = store.iso(store.now() - timedelta(days=10))
-    post = lambda pct: {"channels": {"youtube": {"status": "sent", "due": due, "metrics": {"views": 500, "avgViewPercentage": pct}}}}
-    a, b = growth.rewards([post(95), post(40)])
-    assert a[2] > b[2]
+    r = growth.rewards([sent("2027-01-05", watched=95 if i % 2 else 40) for i in range(8)])
+    assert r[1][2] > r[0][2]
 
 
 @pytest.mark.parametrize("stored,kind", [
@@ -355,11 +367,203 @@ def test_rejected_token_is_explained_without_revealing_it(stored, kind, monkeypa
         assert youtube.refresh_token() == "1//0abc_def-" + "x" * 80
 
 
-def test_new_platform_starts_at_once_and_never_doubles_a_day(monkeypatch):
-    monkeypatch.setattr(store, "now", lambda: datetime(2027, 1, 5, 9, tzinfo=timezone.utc))
+# --- adaptive publishing
+def on(monkeypatch, day, hour=6):
+    monkeypatch.setattr(store, "now", lambda: datetime.fromisoformat(f"{day}T{hour:02}:23:00+00:00"))
+
+
+def simulate(monkeypatch, views, days=60, watched=lambda n: 70, pf="tiktok", hook=lambda ad, posts: ""):
+    """Daily decisions with invented audiences; views(n, i) = views of the i-th of n videos of that day."""
+    ad, posts, start = {"platforms": {}}, [], "2027-01-01"
+    rng = np.random.default_rng(3)
+    for k in range(days):
+        on(monkeypatch, day := adaptive.plus(start, k))
+        for p in posts:  # results become visible after three days
+            ch = p["channels"][pf]
+            if p["day"] <= adaptive.plus(day, -4) and not ch["snaps"]:
+                ch["snaps"], ch["metrics"] = {"72": p["m"]}, p["m"]
+        adaptive.decide(ad, posts, {pf: hook(ad, posts)})
+        n = adaptive.plan(ad, pf, day)["n"]
+        for i in range(n):
+            v = views(n, i)
+            p = sent(day, pf, v and int(v * rng.lognormal(0, .15)), watched(n))
+            p["m"], p["channels"][pf]["snaps"], p["channels"][pf]["metrics"] = p["channels"][pf]["metrics"], {}, {}
+            posts.append(p)
+    e = ad["platforms"][pf]
+    return e, [d["action"] for d in e["decisions"]], posts
+
+
+def test_frequency_rises_one_step_after_a_won_test(monkeypatch):
+    e, acts, posts = simulate(monkeypatch, lambda n, i: 200, days=32)
+    assert acts == ["Test gestartet", "erhöht", "Test gestartet"] and e["freq"] == 2
+    first_week = [p for p in posts if p["day"] <= "2027-01-07"]
+    assert len(first_week) == 7
+    won = e["decisions"][1]["numbers"]
+    assert won["days_a"] == won["days_b"] == 7 and won["ratio"] > 1.25 and won["p"] <= .05
+
+
+@pytest.mark.parametrize("views,watched", [
+    (lambda n, i: 200 / n, lambda n: 70),            # the second video only splits the same audience
+    (lambda n, i: 200, lambda n: 70 if n == 1 else 50),  # more views, but people leave earlier
+    (lambda n, i: None, lambda n: None),             # nothing is reported
+    (lambda n, i: 200, lambda n: None),              # retention unknown
+    (lambda n, i: 5, lambda n: 70)])                 # far too few views to conclude anything
+def test_frequency_never_rises_without_evidence(monkeypatch, views, watched):
+    e, acts, _ = simulate(monkeypatch, views, watched=watched)
+    assert e["freq"] == 1 and "erhöht" not in acts
+
+
+def test_useless_extra_video_is_dropped_again(monkeypatch):
+    ad = {"platforms": {}}
+    e = adaptive.entry(ad, "tiktok")
+    e.update(freq=2, verify=True)
+    posts = [sent(f"2026-12-{d:02}") for d in range(1, 20)]
+    on(monkeypatch, "2027-01-01")
+    adaptive.decide(ad, posts, {"tiktok": ""})
+    assert (e["test"]["a"], e["test"]["b"]) == (1, 2)
+    for day in e["test"]["days"]:
+        n = adaptive.plan(ad, "tiktok", day)["n"]
+        posts += [sent(day, views=200 // n) for _ in range(n)]
+    on(monkeypatch, "2027-01-20")
+    adaptive.decide(ad, posts, {"tiktok": ""})
+    assert e["freq"] == 1 and e["decisions"][-1]["action"] == "reduziert"
+
+
+@pytest.mark.parametrize("cause", ["problem", "errors", "computing time", "retention"])
+def test_trouble_lowers_the_frequency_at_once(monkeypatch, cause):
+    on(monkeypatch, "2027-02-01")
+    ad = {"platforms": {}}
+    e = adaptive.entry(ad, "tiktok")
+    e["freq"] = 3
+    adaptive.plan(ad, "tiktok", "2027-02-02")
+    posts = [sent(f"2027-01-{d:02}", watched=80 if d < 19 or cause != "retention" else 50) for d in range(1, 29)]
+    if cause == "errors":
+        for p in posts[-2:]:
+            p["channels"]["tiktok"]["status"] = "error"
+    if cause == "computing time":
+        cost.add_runtime(1200)
+    adaptive.decide(ad, posts, {"tiktok": "gesperrt" if cause == "problem" else ""})
+    want = 2 if cause == "retention" else 1
+    assert e["freq"] == want == adaptive.plan(ad, "tiktok", "2027-02-02")["n"] and e["test"] is None
+    adaptive.decide(ad, posts, {"tiktok": "gesperrt" if cause == "problem" else ""})
+    assert e["freq"] == want  # the same finding does not lower it a second time
+
+
+def test_better_time_becomes_the_main_time(monkeypatch):
+    on(monkeypatch, "2027-01-01")
+    ad = {"platforms": {}}
+    e = adaptive.entry(ad, "tiktok")
+    e["next"] = "slot"
+    posts = [sent(f"2026-12-{d:02}") for d in range(1, 20)]
+    adaptive.decide(ad, posts, {"tiktok": ""})
+    old, new = e["test"]["a"], e["test"]["b"]
+    for day in e["test"]["days"]:
+        p = adaptive.plan(ad, "tiktok", day)
+        assert p["n"] == 1  # only one thing changes at a time
+        posts.append(sent(day, views=400 if p["slots"][0] == new else 100))
+    on(monkeypatch, "2027-01-20")
+    adaptive.decide(ad, posts, {"tiktok": ""})
+    assert e["slots"][0] == new and old in e["slots"] and e["freq"] == 1
+
+
+def test_every_weekday_occurs_in_both_arms(monkeypatch):
+    on(monkeypatch, "2027-01-20")
+    ad = {"platforms": {}}
+    adaptive.decide(ad, [sent(f"2027-01-{d:02}") for d in range(1, 16)], {"tiktok": ""})
+    arm = {}
+    for day in adaptive.entry(ad, "tiktok")["test"]["days"]:
+        arm.setdefault(datetime.fromisoformat(day).weekday(), set()).add(adaptive.plan(ad, "tiktok", day)["arm"])
+    assert len(arm) == 7 and all(a == {"A", "B"} for a in arm.values())
+
+
+def gaps(posts, freq=1, waiting=None, free=10, per_day=None, pfs=("tiktok", "youtube")):
+    ad = {"platforms": {}}
+    for pf in pfs:
+        adaptive.entry(ad, pf)["freq"] = freq
+    return app.gaps(ad, posts, dict.fromkeys(pfs), waiting or {pf: [] for pf in pfs}, {pf: (free, per_day) for pf in pfs})
+
+
+def test_plan_is_filled_exactly_once(monkeypatch):
+    on(monkeypatch, "2027-01-05", 9)
     days = ["2027-01-05", "2027-01-06", "2027-01-07"]
+    assert gaps([], 1) == [(d, ["tiktok", "youtube"]) for d in days]
     posts = [{"day": d, "channels": {"youtube": {}}} for d in days]
-    assert app.missing_days(posts, {"youtube": 1}) == []
-    assert app.missing_days(posts, {"youtube": 1, "tiktok": 1}) == [(d, ["tiktok"]) for d in days]
-    posts.append({"day": days[0], "channels": {"tiktok": {}}})  # from now on it follows the common plan
-    assert app.missing_days(posts, {"youtube": 1, "tiktok": 1}) == []
+    assert gaps(posts) == [(d, ["tiktok"]) for d in days]  # a new platform starts at once
+    posts[0]["tried"] = ["tiktok"]  # a refused post is not repeated
+    assert gaps(posts) == [(d, ["tiktok"]) for d in days[1:]]
+    assert gaps([], 1, {"tiktok": days, "youtube": days}) == []  # known to the service, lost in our state
+    assert gaps([{"day": days[0], "trend": "ITA", "channels": {"tiktok": {}, "youtube": {}}}])[0] == (days[0], ["tiktok", "youtube"])
+
+
+def test_full_queue_and_network_limit_hold_production_back(monkeypatch):
+    on(monkeypatch, "2027-01-05", 9)
+    assert gaps([], 3, free=0) == []
+    assert len(gaps([], 1, free=2)) == 2
+    assert [d for d, _ in gaps([], 3, per_day=1)] == ["2027-01-05", "2027-01-06", "2027-01-07"]
+    assert len(gaps([], 3)) == config.CFG["publishing"]["max_new_per_run"]
+
+
+def test_two_posts_a_day_get_different_swiss_times(monkeypatch):
+    on(monkeypatch, "2027-07-05")
+    ad, day = {"platforms": {}}, "2027-07-06"
+    first = app.free_slot(ad, [], "tiktok", day)
+    assert store.iso(first) == "2027-07-06T15:30:00Z"  # 17:30 in summer time
+    assert app.free_slot(ad, [{"day": day, "channels": {"tiktok": {"due": store.iso(first)}}}], "tiktok", day) > first
+
+
+class Service:
+    def __init__(self, d):
+        self.d = d
+
+    def connect(self):
+        return {"tiktok": {"id": "c"}}
+
+    def details(self, i):
+        return self.d
+
+
+def test_measurements_are_kept_at_fixed_ages_and_zeros_are_unknown(monkeypatch):
+    on(monkeypatch, "2027-01-08", 18)
+    hub = publish.Hub([Service({"status": "sent", "externalLink": None, "error": None, "metricsUpdatedAt": "2027-01-08T17:30:00Z", "metrics": [
+        {"type": "views", "value": 50}, {"type": "reactions", "value": 4}, {"type": "reach", "value": 0}, {"type": "averageTimeWatched", "value": 15}]})])
+    hub.connect()
+    p = [{"duration": 20, "channels": {"tiktok": {"id": "x", "due": "2027-01-05T16:30:00Z", "status": "scheduled"}}}]
+    app.sync(hub, p)
+    ch = p[0]["channels"]["tiktok"]
+    assert ch["metrics"] == {"views": 50, "likes": 4, "averageTimeWatched": 15, "avgViewPercentage": 75.0}
+    assert set(ch["snaps"]) == {"48", "72"} and ch["public"]  # counted views prove that it is visible
+
+
+def test_accepted_is_not_counted_as_public(monkeypatch):
+    monkeypatch.setattr(app, "fetch_json", lambda *a, **k: {"message": "Something went wrong"})
+    ch = {"status": "sent", "url": "https://www.tiktok.com/@x/video/1"}
+    assert not app.is_public("tiktok", ch) and not app.is_public("instagram", ch) and app.is_public("youtube", ch)
+    monkeypatch.setattr(app, "fetch_json", lambda *a, **k: {"author_url": "u"})
+    assert app.is_public("tiktok", ch) and not app.is_public("tiktok", {**ch, "status": "scheduled"})
+
+
+def test_extra_trend_slot_only_outside_tests_and_once_a_week(monkeypatch):
+    on(monkeypatch, "2027-01-20")
+    hot = {"countries": {"ITA": {"velocity": 3, "popularity": .8, "in_news": 1, "veto": False},
+                         "PER": {"velocity": 9, "popularity": .8, "in_news": 1, "veto": True}}}
+    posts, ad = [sent(f"2027-01-{d:02}") for d in range(1, 16)], {"platforms": {}}
+    assert adaptive.trend_topic(ad, posts, hot, ["tiktok"]) == ("ITA", ["tiktok"])
+    assert adaptive.trend_topic(ad, posts[12:], hot, ["tiktok"]) is not None
+    assert adaptive.trend_topic(ad, posts + [sent("2027-01-18", trend="CHL")], hot, ["tiktok"]) is None
+    adaptive.entry(ad, "tiktok")["test"] = {"days": ["2027-01-20"]}
+    assert adaptive.trend_topic(ad, posts, hot, ["tiktok"]) is None
+    assert ideas.next_story([], CALM, "x", focus="ITA").format == "true_size"
+
+
+def test_dashboard_and_monthly_report_show_missing_data_as_missing(monkeypatch, tmp_path):
+    on(monkeypatch, "2027-02-06")
+    posts = [sent(f"2027-01-{d:02}") for d in range(1, 16)]
+    store.save("posts", posts)
+    ad = adaptive.load()
+    adaptive.decide(ad, posts, {"tiktok": "", "instagram": ""})
+    store.save("adaptive", ad)
+    app.dashboard.build()
+    app.dashboard.report()
+    html = (tmp_path / "dashboard" / "index.html").read_text()
+    rep = (tmp_path / "dashboard" / "reports" / "2027-01.md").read_text()
+    assert "1 gegen 2" in html and "wartet auf den ersten" in html and "| instagram | 0 | nicht verfügbar" in rep

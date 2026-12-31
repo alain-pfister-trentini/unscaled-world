@@ -19,12 +19,34 @@ max_ci_minutes_month = 1500
 live = ["youtube", "tiktok", "instagram"]
 max_errors_week = 3       # this many failed posts within 7 days pause the platform
 queue_days = 2            # keep this many days scheduled ahead, so one failed run does not leave a gap
-max_new_per_run = 3       # one video per day; Buffer free plan allows 10 scheduled posts per channel
+max_new_per_run = 4       # videos rendered per run
+queue_limit = 10          # Buffer free plan: scheduled posts per channel
+timezone = "Europe/Zurich"
 
-[publishing.slots]        # UTC; first slot per platform is the control, others are experiment arms
-tiktok = ["16:30", "20:30"]
-instagram = ["17:30", "21:00"]
-youtube = ["15:30", "19:30"]
+[publishing.slots]        # Swiss time; starting order, adaptive.py changes it after a won test
+tiktok = ["17:30", "21:30", "13:00"]
+instagram = ["18:30", "22:00", "13:30"]
+youtube = ["16:30", "20:30", "12:30"]
+
+[adaptive]                # see docs/ADAPTIVE.md
+baseline_days = 7         # days with one video and no optimisation, counted from the first confirmed public post
+min_measured = 5          # posts with a 72 h measurement before the first test
+test_days = 14            # alternating days, so every weekday occurs in both arms
+settle_days = 4           # wait until the last test day has its 72 h values
+max_rounds = 2            # a test without enough data is extended once
+min_days_per_arm = 6
+min_views_per_arm = 300
+min_gain = 1.25           # daily total of the higher frequency must be 25 % better ...
+max_p = 0.05              # ... and unlikely to be chance
+keep_gain = 1.1           # an existing extra video must earn at least 10 %
+min_retention_ratio = 0.9 # retention may not fall below 90 % of the other arm
+min_follows = 20          # new followers needed before they count as evidence
+max_retention_drop = 0.2
+max_errors = 2            # within 7 days: back to one video
+max_per_day = 3           # 3 days ahead x 3 = 9 of Buffer's 10 free queue places
+saving_at = 0.7           # share of the monthly computing time after which only one video a day is made
+trend_velocity = 2.0
+trend_every_days = 7
 
 [formats]                 # prior weight: how often a format is explored before data exists
 true_size = 1.0
