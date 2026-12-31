@@ -167,5 +167,61 @@
   "hook": "last",
   "key": "shape_quiz:COL:ESP:MLI:MNG",
   "title": "Can you get the last country?"
+ },
+ {
+  "channels": {
+   "instagram": {
+    "due": "2027-01-01T17:30:00Z",
+    "id": "6b3670591ce30ac4b787af49",
+    "slot": "17:30",
+    "status": "scheduled"
+   }
+  },
+  "countries": [
+   "CHN",
+   "USA",
+   "IND"
+  ],
+  "created": "2026-12-31T15:10:16Z",
+  "day": "2027-01-01",
+  "duration": 14.2,
+  "facts": [
+   "4 countries = 52.27% ≈ 52% (2024)",
+   "\"over 65\" means ages 65 and above",
+   "China: 20.8% ≈ 21%",
+   "United States: 14.5% ≈ 14%",
+   "India: 12.5% ≈ 12%"
+  ],
+  "format": "half_world",
+  "hook": "just",
+  "key": "half_world:AG.PRD.CREL.MT:2024",
+  "title": "4 countries hold half the world's grain"
+ },
+ {
+  "channels": {
+   "instagram": {
+    "due": "2027-01-02T21:00:00Z",
+    "id": "6b36706c897ea290661fe2a3",
+    "slot": "21:00",
+    "status": "scheduled"
+   }
+  },
+  "countries": [
+   "FIN",
+   "MOZ"
+  ],
+  "created": "2026-12-31T15:10:35Z",
+  "day": "2027-01-02",
+  "duration": 18.9,
+  "facts": [
+   "Finland: 330,489 km²",
+   "Mozambique: 790,660 km²",
+   "True area ratio 2.392 = 2.4, whole copies 2",
+   "Mercator apparent area ratio 2.07"
+  ],
+  "format": "true_size",
+  "hook": "lying",
+  "key": "true_size:FIN:MOZ",
+  "title": "Your map is lying about Finland"
  }
 ]

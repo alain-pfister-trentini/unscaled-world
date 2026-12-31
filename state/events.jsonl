@@ -19,3 +19,10 @@
 {"at": "2026-12-31T14:46:47Z", "kind": "idea_chosen", "key": "shape_quiz:COL:ESP:MLI:MNG", "hook": "last", "score": 0.599, "factors": {"popularity": 0.388, "velocity": 0.456, "competition": 0.4, "relevance": 0.85, "virality": 0.7, "effort": 0.9, "monetisation": 0.6}}
 {"at": "2026-12-31T14:47:09Z", "kind": "rendered", "key": "shape_quiz:COL:ESP:MLI:MNG", "seconds": 25.1, "took": 22.2}
 {"at": "2026-12-31T14:47:10Z", "kind": "scheduled", "platform": "tiktok", "key": "shape_quiz:COL:ESP:MLI:MNG", "due": "2027-01-02T16:30:00Z"}
+{"at": "2026-12-31T15:09:56Z", "kind": "trend_source_limited", "source": "pageviews", "error": "HTTP Error 429: Too Many Requests"}
+{"at": "2026-12-31T15:09:59Z", "kind": "idea_chosen", "key": "half_world:AG.PRD.CREL.MT:2024", "hook": "just", "score": 0.66, "factors": {"popularity": 0.5, "velocity": 0.2, "competition": 0.7, "relevance": 0.9, "virality": 0.75, "effort": 0.8, "monetisation": 0.8}}
+{"at": "2026-12-31T15:10:16Z", "kind": "rendered", "key": "half_world:AG.PRD.CREL.MT:2024", "seconds": 14.2, "took": 17.1}
+{"at": "2026-12-31T15:10:18Z", "kind": "scheduled", "platform": "instagram", "key": "half_world:AG.PRD.CREL.MT:2024", "due": "2027-01-01T17:30:00Z"}
+{"at": "2026-12-31T15:10:18Z", "kind": "idea_chosen", "key": "true_size:FIN:MOZ", "hook": "lying", "score": 0.688, "factors": {"popularity": 0.433, "velocity": 0.525, "competition": 0.5, "relevance": 0.95, "virality": 0.769, "effort": 0.8, "monetisation": 0.7}}
+{"at": "2026-12-31T15:10:35Z", "kind": "rendered", "key": "true_size:FIN:MOZ", "seconds": 18.9, "took": 17.3}
+{"at": "2026-12-31T15:10:37Z", "kind": "scheduled", "platform": "instagram", "key": "true_size:FIN:MOZ", "due": "2027-01-02T21:00:00Z"}
