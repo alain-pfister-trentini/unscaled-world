@@ -28,11 +28,9 @@ def table(head, rows, empty):
 
 def owner_actions(status):
     out = []
-    if not status.get("connected"):
-        out.append("Konten anlegen, mit Buffer verbinden und das Secret BUFFER_API_KEY hinterlegen (docs/OPERATIONS.md)")
     for pf in publish.PLATFORMS:
-        if status.get("connected") and pf not in status.get("channels", {}):
-            out.append(f"{pf}: Kanal in Buffer verbinden")
+        if pf not in status.get("channels", {}):
+            out.append(f"{pf}: " + ("Google-Zugang einrichten" if pf == "youtube" else "Konto anlegen und in Buffer verbinden") + " (docs/OPERATIONS.md)")
     for pf, c in status.get("channels", {}).items():
         if c["problem"]:
             out.append(f"{pf}: {c['problem']}")

@@ -6,13 +6,13 @@ import numpy as np
 import pytest
 
 from unscaled import __main__ as app
-from unscaled import config, cost, formats, geo, growth, ideas, publish, quality, selftest, store, trends
+from unscaled import config, cost, formats, geo, growth, ideas, publish, quality, selftest, store, trends, youtube
 
 
 @pytest.fixture(autouse=True)
 def isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "STATE", tmp_path / "state")
-    for k in ("BUFFER_API_KEY", "PUBLISH_PAUSED", "BUFFER_ORG_ID", "YOUTUBE_API_KEY"):
+    for k in ("BUFFER_API_KEY", "PUBLISH_PAUSED", "BUFFER_ORG_ID", *youtube.SECRETS):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(app.dashboard, "ROOT", tmp_path)
     monkeypatch.setattr(app.time, "sleep", lambda s: None)
@@ -169,7 +169,7 @@ def test_budget_fails_closed():
 
 
 # --- publishing
-FakeBuffer = lambda: selftest.SimulatedBuffer(disconnected=("youtube",))
+FakeBuffer = lambda: selftest.SimulatedBuffer(disconnected=("instagram",))
 
 
 def make(fake):
@@ -196,12 +196,22 @@ def test_run_without_go_does_nothing(monkeypatch, live, paused):
     assert app.run() == 0
 
 
-def test_full_cycle_is_idempotent(monkeypatch, tmp_path):
-    f = FakeBuffer()
-    monkeypatch.setenv("BUFFER_API_KEY", "k")
+def yt(sim):
+    return youtube.YouTube(sim)
+
+
+@pytest.fixture
+def yt_env(monkeypatch):
+    for k in youtube.SECRETS:
+        monkeypatch.setenv(k, "x")
+    monkeypatch.setattr(youtube.time, "sleep", lambda s: None)
+
+
+def test_full_cycle_is_idempotent(monkeypatch, tmp_path, yt_env):
+    f, y = FakeBuffer(), selftest.SimulatedYouTube()
+    clients = lambda: [publish.Buffer("k", f), yt(y)]
     monkeypatch.setitem(config.CFG["publishing"], "live", list(publish.PLATFORMS))
-    real = publish.Buffer
-    monkeypatch.setattr(publish, "Buffer", lambda key: real(key, f))
+    monkeypatch.setattr(publish.Hub, "from_env", classmethod(lambda cls: cls(clients())))
     monkeypatch.setattr(trends, "collect", lambda codes: CALM)
     (tmp_path / "video.mp4").write_bytes(b"x")
     monkeypatch.setattr(app, "produce", lambda posts, tr, seed: (
@@ -210,21 +220,52 @@ def test_full_cycle_is_idempotent(monkeypatch, tmp_path):
     assert app.run() == 0
     posts = store.load("posts", [])
     assert [p["day"] for p in posts] == ["2027-01-05", "2027-01-06", "2027-01-07"]
-    assert all(set(p["channels"]) == {"tiktok", "instagram"} for p in posts)  # disconnected channel is skipped
-    n = len(f.posts)
-    assert app.run() == 0 and len(f.posts) == n == 6
+    assert all(set(p["channels"]) == {"tiktok", "youtube"} for p in posts)  # disconnected channel is skipped
+    assert all(v["status"]["privacyStatus"] == "private" and v["status"]["publishAt"] > "2027-01-05T09" for v in y.videos.values())
+    n = (len(f.posts), len(y.videos))
+    assert app.run() == 0 and (len(f.posts), len(y.videos)) == n == (3, 3)
     (config.STATE / "posts.json").unlink()  # even lost state must not lead to double posting
-    assert app.run() == 0 and len(f.posts) == n
-    # an unreleased platform is never used, repeated errors pause a platform
-    monkeypatch.setitem(config.CFG["publishing"], "live", ["youtube"])
-    assert app.run() == 1 and len(f.posts) == n
+    assert app.run() == 0 and (len(f.posts), len(y.videos)) == n
+    # an unreleased platform is never used, a dead service is reported
+    monkeypatch.setitem(config.CFG["publishing"], "live", ["instagram"])
+    assert app.run() == 1 and (len(f.posts), len(y.videos)) == n
     assert "neu verbinden" in (tmp_path / "dashboard" / "index.html").read_text()
 
 
+def test_youtube_lost_reply_never_duplicates(tmp_path, yt_env):
+    (tmp_path / "v.mp4").write_bytes(b"x")
+    y, v = selftest.SimulatedYouTube(), {"title": "t", "text": "hello  world"}
+    c = yt(y)
+    c.connect()
+    y.lose_reply = True
+    a = c.publish("youtube", "UC", tmp_path / "v.mp4", v, store.now())
+    y.lose_reply = False
+    assert c.publish("youtube", "UC", tmp_path / "v.mp4", v, store.now()) == a and len(y.videos) == 1
+
+
+def test_youtube_refuses_a_foreign_channel_without_naming_it(yt_env):
+    hub = publish.Hub([yt(selftest.SimulatedYouTube("@someone-private")), publish.Buffer("k", FakeBuffer())])
+    assert "youtube" not in hub.connect() and "tiktok" in hub.route
+    assert len(hub.errors) == 1 and "private" not in hub.errors[0]
+
+
+@pytest.mark.parametrize("status,want", [
+    ({"uploadStatus": "processed", "privacyStatus": "public"}, "sent"),
+    ({"uploadStatus": "processed", "privacyStatus": "private", "publishAt": "2027-01-01T00:00:00Z"}, "scheduled"),
+    ({"uploadStatus": "processed", "privacyStatus": "private"}, "error"),
+    ({"uploadStatus": "rejected", "privacyStatus": "public", "rejectionReason": "duplicate"}, "error")])
+def test_youtube_status_comes_from_the_platform(status, want, yt_env):
+    y = selftest.SimulatedYouTube()
+    y.videos["v"] = {"id": "v", "status": status, "statistics": {"viewCount": "7"}}
+    d = yt(y).details("v")
+    assert d["status"] == want and {"type": "views", "value": 7} in d["metrics"]
+
+
 def test_uncollected_metrics_stay_missing():
-    b = make(FakeBuffer())
+    hub = publish.Hub([publish.Buffer("k", FakeBuffer())])
+    hub.connect()
     p = [{"channels": {"tiktok": {"id": "x", "due": store.iso(store.now() - timedelta(days=1)), "status": "scheduled"}}}]
-    app.sync(b, p)
+    app.sync(hub, p)
     assert p[0]["channels"]["tiktok"]["status"] == "sent" and "metrics" not in p[0]["channels"]["tiktok"]
 
 
@@ -241,22 +282,18 @@ def test_repeated_errors_trip_the_breaker():
     assert not app.tripped([err(1), err(2), err(9)], "tiktok") and not app.tripped([err(1)] * 3, "youtube")
 
 
-def test_integration_check_leaves_no_public_or_draft_post(monkeypatch, tmp_path):
-    f = selftest.SimulatedBuffer()
-    monkeypatch.setenv("BUFFER_API_KEY", "k")
+def test_integration_check_leaves_nothing_public(monkeypatch, tmp_path, yt_env):
+    f, y = selftest.SimulatedBuffer(), selftest.SimulatedYouTube()
     monkeypatch.setattr(config, "OUT", tmp_path)
     monkeypatch.setattr(selftest.render, "render", lambda beats, out, seed: (out.mkdir(), (out / "video.mp4").write_bytes(b"x")))
     monkeypatch.setattr(selftest.quality, "check_video", lambda p: [])
     sent, submit = [], publish.Buffer.submit
     monkeypatch.setattr(publish.Buffer, "submit", lambda self, i: (sent.append(i), submit(self, i))[1])
-    real_details = publish.Buffer.details
-    monkeypatch.setattr(publish.Buffer, "details", lambda self, i: {**real_details(self, i), "status": next(
-        "draft" if p["status"] == "draft" else "sent" for p in f.posts if p["id"] == i)})
-    assert selftest.check(client=lambda k: publish.Buffer(k, f), wait=lambda s: None) == 0
-    assert len(sent) == 3
-    for i in sent:
-        assert i.get("saveToDraft") or i["metadata"]["youtube"]["privacy"] == "private"
-    assert [p["channelId"] for p in f.posts] == ["youtube"]
+    monkeypatch.setattr(publish.Buffer, "details", lambda self, i: next(p for p in f.posts if p["id"] == i))
+    assert selftest.check(publish.Hub([publish.Buffer("k", f), yt(y)]), wait=lambda s: None) == 0
+    assert len(sent) == 2 and all(i["saveToDraft"] for i in sent) and not f.posts
+    (v,) = y.videos.values()
+    assert v["status"]["privacyStatus"] == "private" and "publishAt" not in v["status"]
 
 
 @pytest.mark.parametrize("city,lat", [("Rome/ITA", 41.9), ("New York/USA", 40.7), ("Vancouver/CAN", 49.3), ("Oslo/NOR", 59.9)])
@@ -293,3 +330,10 @@ def test_without_pageviews_large_countries_count_as_better_known(monkeypatch):
     c = trends.collect(ideas.KNOWN)["countries"]
     assert c["IND"]["popularity"] > c["DEU"]["popularity"] > c["ISL"]["popularity"]
     assert {x["velocity"] for x in c.values()} == {1.0}
+
+
+def test_better_retention_wins_at_equal_views():
+    due = store.iso(store.now() - timedelta(days=10))
+    post = lambda pct: {"channels": {"youtube": {"status": "sent", "due": due, "metrics": {"views": 500, "avgViewPercentage": pct}}}}
+    a, b = growth.rewards([post(95), post(40)])
+    assert a[2] > b[2]

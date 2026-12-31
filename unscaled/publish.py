@@ -1,5 +1,5 @@
-"""Publishing through Buffer's official GraphQL API (free plan: 3 channels, 10 scheduled posts each).
-Buffer is an approved partner of TikTok, YouTube and Meta, so no platform restriction is bypassed."""
+"""Publishing. TikTok and Instagram go through Buffer's official GraphQL API (free plan: 10 scheduled posts per channel),
+YouTube through Google's own API (youtube.py). No platform restriction is bypassed."""
 import base64
 import json
 import os
@@ -39,8 +39,9 @@ class RateLimited(PublishError):
 
 
 def enabled():
-    """Key present, at least one platform released in config.toml, and no owner pause."""
-    return bool(os.environ.get("BUFFER_API_KEY")) and bool(CFG["publishing"]["live"]) and not paused()
+    """Credentials present, at least one platform released in config.toml, and no owner pause."""
+    from . import youtube
+    return (bool(os.environ.get("BUFFER_API_KEY")) or youtube.configured()) and bool(CFG["publishing"]["live"]) and not paused()
 
 
 def paused():
@@ -51,7 +52,7 @@ class Buffer:
     def __init__(self, key, opener=urllib.request.urlopen):
         self._auth = {"Authorization": f"Bearer {key}", "User-Agent": UA}
         self._open = opener
-        self.org = None
+        self.org, self._assets = None, {}
 
     def gql(self, query, variables=None, tries=3):
         """Only for calls that are safe to repeat; create_post passes tries=1."""
@@ -139,6 +140,14 @@ class Buffer:
         return {"channelId": channel_id, "text": variant["text"], "schedulingType": "automatic", "mode": "customScheduled",
                "dueAt": store.iso(due), "assets": [{"video": video}], "metadata": meta, "needsApproval": False}
 
+    def scheduled_days(self, channel_ids):
+        return {p["dueAt"][:10] for p in self.posts(channel_ids, ["scheduled", "sending"]) if p["dueAt"]}
+
+    def publish(self, platform, channel_id, path, variant, due):
+        if path not in self._assets:
+            self._assets[path] = self.upload(path)
+        return self.create(platform, channel_id, self._assets[path], variant, due)
+
     def create(self, platform, channel_id, asset_id, variant, due):
         inp = self.payload(platform, channel_id, asset_id, variant, due)
         existing = self.find(channel_id, variant["text"])
@@ -170,16 +179,37 @@ class Buffer:
         return self.gql(Q_METRICS, {"id": post_id})["post"]
 
 
-def youtube_subscribers(channel_id):
-    """Optional: free YouTube Data API key. Returns None when not configured or hidden."""
-    key = os.environ.get("YOUTUBE_API_KEY")
-    if not key or not channel_id:
-        return None
-    req = urllib.request.Request(
-        f"https://www.googleapis.com/youtube/v3/channels?part=statistics&id={channel_id}", headers={"X-Goog-Api-Key": key})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            items = json.loads(r.read()).get("items", [])
-        return int(items[0]["statistics"]["subscriberCount"]) if items else None
-    except (urllib.error.URLError, KeyError, TimeoutError):
-        return None
+class Hub:
+    """One front for all services: YouTube directly through Google, everything else through Buffer.
+    A service that is down is reported and does not stop the others."""
+    def __init__(self, clients):
+        self.clients, self.route, self.errors = clients, {}, []
+
+    @classmethod
+    def from_env(cls):
+        from . import youtube
+        clients = [Buffer(os.environ["BUFFER_API_KEY"])] if os.environ.get("BUFFER_API_KEY") else []
+        return cls(clients + ([youtube.YouTube()] if youtube.configured() else []))
+
+    def connect(self):
+        chans = {}
+        for c in self.clients:
+            try:
+                found = c.connect()
+            except PublishError as e:
+                self.errors.append(str(e))
+                continue
+            if isinstance(c, Buffer):  # Buffer's free plan refuses automatic YouTube posts
+                found.pop("youtube", None)
+            chans.update(found)
+            self.route.update({pf: c for pf in found})
+        return chans
+
+    def scheduled_days(self, ready):
+        return {pf: self.route[pf].scheduled_days([c["id"]]) for pf, c in ready.items()}
+
+    def publish(self, pf, *args):
+        return self.route[pf].publish(pf, *args)
+
+    def details(self, pf, post_id):
+        return self.route[pf].details(post_id)

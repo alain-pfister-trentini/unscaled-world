@@ -24,7 +24,9 @@ def rewards(posts, now=None):
                 continue
             depth = (m.get("shares", 0) * 3 + m.get("saves", 0) * 2 + m.get("comments", 0) * 2 + m.get("likes", 0)
                      + m.get("follows", 0) * 5) / views
-            raw.setdefault(pf, []).append((p, math.log1p(views) + 4 * min(depth, .5)))
+            # share of the video watched, the signal feeds reward most; 70 % is a neutral guess until it is reported
+            watched = min(m.get("avgViewPercentage", 70), 150) / 100
+            raw.setdefault(pf, []).append((p, math.log1p(views) + 4 * min(depth, .5) + 2 * watched))
     out = []
     for pf, items in raw.items():
         mu, sd = mean(x for _, x in items), pstdev([x for _, x in items]) or 1

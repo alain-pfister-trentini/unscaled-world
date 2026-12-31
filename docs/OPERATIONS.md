@@ -5,15 +5,24 @@
 Google und Buffer verlangen wahre Angaben zur Person. Ein Google-Konto genügt als Anmeldung für alles Weitere:
 1. [Google-Konto](https://accounts.google.com/signup) für die Marke anlegen, damit [YouTube-Kanal](https://www.youtube.com/create_channel)
    `Unscaled World` / `@unscaledworld` erstellen. Texte unten, Bilder in `brand/`.
-2. [Buffer](https://login.buffer.com/signup) mit „Continue with Google“ öffnen (Gratistarif, keine Zahlungsdaten) und YouTube verbinden.
-3. [API-Schlüssel](https://publish.buffer.com/settings/api) mit Rechten für Konto (lesen), Posts (lesen/schreiben), Assets (lesen/schreiben),
-   Insights (lesen) erstellen und als [Secret](https://github.com/alain-pfister-trentini/unscaled-world/settings/secrets/actions/new) `BUFFER_API_KEY` speichern
-   (nie in Chat oder Dateien).
-4. Später: TikTok (ebenfalls „Continue with Google“) und Instagram (professionelles Konto) anlegen und in Buffer verbinden.
+2. YouTube-Zugang (Buffer Free erlaubt keine automatischen YouTube-Beiträge, darum direkt über Google; kostenlos, ohne Zahlungsdaten).
+   Alles mit dem Google-Konto der Marke:
+   1. [Projekt anlegen und Schnittstellen aktivieren](https://console.cloud.google.com/flows/enableapi?apiid=youtube.googleapis.com,youtubeanalytics.googleapis.com).
+   2. [Zustimmungsbildschirm](https://console.cloud.google.com/auth/overview/create): App-Name `Unscaled World`, Zielgruppe **Extern**.
+      Danach unter [Zielgruppe](https://console.cloud.google.com/auth/audience) **App veröffentlichen**, sonst läuft der Zugang nach 7 Tagen ab.
+   3. [Client erstellen](https://console.cloud.google.com/auth/clients/create): Typ **Webanwendung**,
+      Weiterleitungs-URI `https://developers.google.com/oauthplayground`. Client-ID und Clientschlüssel kopieren.
+   4. [OAuth Playground](https://developers.google.com/oauthplayground/#step1&scopes=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube.upload%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube.readonly%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyt-analytics.readonly&useDefaultOauthCred=unchecked&oauthEndpointSelect=Google&accessType=offline&prompt=consent&response_type=code)
+      (Rechte sind vorausgefüllt): Zahnrad → „Use your own OAuth credentials“ → ID und Schlüssel eintragen → „Authorize APIs“ →
+      Kanal wählen → Warnung „nicht überprüft“ bestätigen (es ist die eigene App) → „Exchange authorization code for tokens“ → Refresh Token kopieren.
+   5. Drei [Secrets](https://github.com/alain-pfister-trentini/unscaled-world/settings/secrets/actions/new) speichern, nie in Chat oder Dateien:
+      `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`.
+3. TikTok und Instagram: Konten anlegen, in [Buffer](https://login.buffer.com/signup) (Gratistarif) verbinden,
+   [API-Schlüssel](https://publish.buffer.com/settings/api) mit Rechten für Konto, Posts, Assets und Insights als Secret `BUFFER_API_KEY` speichern.
 
 **Danach ohne Eigentümer:**
 5. Workflow „Rehearsal“ mit `check`: lädt ein Testvideo hoch, legt auf TikTok und Instagram einen Entwurf an und löscht ihn wieder,
-   und veröffentlicht auf YouTube ein **privates** Testvideo als Zustellnachweis.
+   und lädt auf YouTube ein **privates** Testvideo hoch, das privat bleibt.
 6. Bestandene Plattformen in `config.toml` unter `live` eintragen. Ab dann gehen Videos ohne Einzelfreigabe öffentlich.
 7. Workflow „Operate“ einmal starten und die ersten echten Beiträge auf der Plattform kontrollieren.
 
@@ -25,14 +34,14 @@ in Buffer einplanen → Zustand und Dashboard ins Repo schreiben. Fällt ein Lau
 
 ## Notstopp
 - Neue Beiträge: Repository-Variable `PUBLISH_PAUSED` auf `true` setzen (oder `live = []`).
-- Bereits geplante Beiträge: in Buffer löschen oder die Warteschlange pausieren. Der Schalter in GitHub hält sie **nicht** auf.
+- Bereits geplante Beiträge: in Buffer bzw. YouTube Studio löschen. Der Schalter in GitHub hält sie **nicht** auf.
 
 ## Schutzmechanismen
 - Kein Schlüssel oder keine freigegebene Plattform: keine Veröffentlichung.
 - Drei fehlgeschlagene Beiträge innert 7 Tagen pausieren die betroffene Plattform automatisch.
 - Jede gesprochene Zahl muss in der Faktenliste stehen; Flächen brauchen zwei übereinstimmende Quellen.
 - Länder in Kriegen, Territorialkonflikten oder aktuellen Katastrophen sind gesperrt. Ohne aktuelle Nachrichtenlage laufen nur länderneutrale Formate.
-- Vor jedem Einplanen wird Buffer nach demselben Text und demselben Tag gefragt, damit nichts doppelt erscheint.
+- Vor jedem Einplanen werden Buffer und YouTube nach demselben Text und demselben Tag gefragt, damit nichts doppelt erscheint.
 - KI-Kennzeichnung ist auf allen drei Plattformen gesetzt und steht im Text.
 
 ## Kosten

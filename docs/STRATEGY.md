@@ -56,7 +56,7 @@ Quiz ist als Serie in der gewählten Nische enthalten.
 |---|---|---|
 | TikTok | F: Ø 2'429 Views je Video bei <2'000 Followern ([Metricool via Merca2.0](https://www.merca20.com/tiktok-is-the-best-platform-for-starting-from-scratch-small-accounts-get-nearly-2500-views-per-video/)). Eigene App bräuchte ein [Audit](https://developers.tiktok.com/doc/content-sharing-guidelines) | aktiv, via Buffer |
 | Instagram | F: Ø 1'484 Views, aber mit 12,65 die meisten Shares je Video (gleiche Quelle) | aktiv, via Buffer |
-| YouTube Shorts | F: Ø 1'290 Views; ungeprüfte API-Projekte können nur [privat](https://developers.google.com/youtube/v3/docs/videos/insert) hochladen. A: längste Lebensdauer der Inhalte | aktiv, via Buffer |
+| YouTube Shorts | F: Ø 1'290 Views; ungeprüfte API-Projekte dürfen seit [2.11.2026](https://developers.google.com/youtube/data/revision_history) öffentlich hochladen. A: längste Lebensdauer der Inhalte | aktiv, direkt über Google |
 | Facebook Reels | A: passt inhaltlich, aber der Buffer-Gratisplan erlaubt nur 3 Kanäle | nächster Kandidat |
 | Threads, Bluesky | F: eigene Konten kostenlos per API bespielbar. A: wenig Videoreichweite | später prüfen |
 | Pinterest | F: Trial-API erzeugt nur für den Ersteller sichtbare Pins ([Doku](https://developers.pinterest.com/docs/key-concepts/access-tiers/)) | später |

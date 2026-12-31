@@ -1,5 +1,5 @@
 name: Rehearsal
-# dry-run: full daily cycle against a simulated Buffer. check: real account, drafts and one private upload only.
+# dry-run: full daily cycle against a simulated services. check: real accounts, drafts and one private upload only.
 on:
   workflow_dispatch:
     inputs:
@@ -32,6 +32,9 @@ jobs:
         if: inputs.mode == 'check'
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           BUFFER_ORG_ID: ${{ vars.BUFFER_ORG_ID }}
         run: python -m unscaled check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

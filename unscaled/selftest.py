@@ -1,14 +1,15 @@
 """Two rehearsals that never publish anything publicly.
-dry-run: the complete daily cycle with real trends, rendering and checks against a simulated Buffer.
-check:   the real Buffer account: drafts on every channel, plus one PRIVATE YouTube upload as proof of delivery."""
+dry-run: the complete daily cycle with real trends, rendering and checks against simulated services.
+check:   the real accounts: drafts in Buffer, plus one PRIVATE YouTube upload as proof of delivery."""
 import io
 import json
 import os
 import time
+import urllib.parse
 from datetime import timedelta
 
 from . import __main__ as app
-from . import config, formats, publish, quality, render, store
+from . import config, formats, publish, quality, render, store, youtube
 
 
 class SimulatedBuffer:
@@ -46,74 +47,109 @@ class SimulatedBuffer:
         return io.BytesIO(json.dumps({"data": d}).encode())
 
 
+class SimulatedYouTube:
+    """Google's token, channel, playlist, video and upload endpoints."""
+    def __init__(self, handle=None):
+        self.videos, self.lose_reply, self.meta = {}, False, None
+        self.handle = handle or "@" + config.CFG["brand"]["handle"]
+
+    def __call__(self, req, timeout=0):
+        u, d, headers = req.full_url, {}, {}
+        if u == youtube.TOKEN:
+            d = {"access_token": "simulated"}
+        elif u == youtube.UPLOAD:
+            self.meta, headers = json.loads(req.data), {"Location": "https://upload.invalid/session"}
+        elif u.startswith("https://upload.invalid"):
+            vid = f"v{len(self.videos)}"
+            self.videos[vid] = {"id": vid, "snippet": self.meta["snippet"], "statistics": {"viewCount": "0"},
+                                "status": {**self.meta["status"], "uploadStatus": "processed"}}
+            if self.lose_reply:
+                raise ConnectionError("connection lost after send")
+            d = {"id": vid}
+        elif "/channels?" in u:
+            d = {"items": [{"id": "UC", "snippet": {"title": "simulated", "customUrl": self.handle},
+                            "contentDetails": {"relatedPlaylists": {"uploads": "UU"}}, "statistics": {"subscriberCount": "0"}}]}
+        elif "/playlistItems?" in u:
+            d = {"items": [{"contentDetails": {"videoId": v}} for v in self.videos]}
+        elif "/videos?" in u:
+            ids = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)["id"][0].split(",")
+            d = {"items": [self.videos[i] for i in ids if i in self.videos]}
+        r = io.BytesIO(json.dumps(d).encode())
+        r.headers = headers
+        return r
+
+
 def dry_run():
     """Run twice: the second run must not add anything."""
     if config.STATE == config.ROOT / "state":
         config.STATE = config.OUT / "dry-run-state"
     if (config.STATE / "posts.json").exists():
         raise SystemExit("dry-run state already exists; remove it first")
-    sim, real = SimulatedBuffer(), publish.Buffer
-    publish.Buffer = lambda key: real("simulated", sim)
+    sim, yt = SimulatedBuffer(), SimulatedYouTube()
+    for k in youtube.SECRETS:
+        os.environ[k] = "simulated"
+    publish.Hub.from_env = classmethod(lambda cls: cls([publish.Buffer("simulated", sim), youtube.YouTube(yt)]))
+    count = lambda: len(sim.posts) + len(yt.videos)
     os.environ["BUFFER_API_KEY"] = "simulated"
     os.environ.pop("PUBLISH_PAUSED", None)
     config.CFG["publishing"]["live"] = list(publish.PLATFORMS)
     app.dashboard.ROOT = config.OUT
     code = app.run()
-    n, days = len(sim.posts), {p["dueAt"][:10] for p in sim.posts}
+    n, days = count(), {p["dueAt"][:10] for p in sim.posts}
     code |= app.run()
-    ok = code == 0 and n and len(sim.posts) == n and n == len(days) * len(publish.PLATFORMS)
-    print(f"DRY RUN {'OK' if ok else 'FAILED'}: {n} simulated posts on {len(days)} days, repeated run added {len(sim.posts) - n}")
+    ok = code == 0 and n and count() == n and n == len(days) * len(publish.PLATFORMS)
+    print(f"DRY RUN {'OK' if ok else 'FAILED'}: {n} simulated posts on {len(days)} days, repeated run added {count() - n}")
     return 0 if ok else 1
 
 
-def check(client=publish.Buffer, wait=time.sleep):
-    """Integration test against the real account. Nothing becomes public."""
-    key = os.environ.get("BUFFER_API_KEY")
-    if not key:
-        print("CHECK SKIPPED: secret BUFFER_API_KEY is not set")
+def check(hub=None, wait=time.sleep):
+    """Integration test against the real accounts. Nothing becomes public."""
+    hub = hub or publish.Hub.from_env()
+    if not hub.clients:
+        print("CHECK SKIPPED: neither BUFFER_API_KEY nor the YouTube secrets are set")
         return 1
-    buf = client(key)
-    chans = buf.connect()
+    chans = hub.connect()
+    for e in hub.errors:
+        print("CONNECTION FAILED:", e)
     story = formats.half_world("SP.POP.TOTL")
     out = config.OUT / "check"
-    render.render(story.beats, out, 1)
-    errs = quality.check_story(story) + quality.check_video(out / "video.mp4")
-    if errs:
-        print("CHECK FAILED: test video", errs)
-        return 1
+    if chans:
+        render.render(story.beats, out, 1)
+        errs = quality.check_story(story) + quality.check_video(out / "video.mp4")
+        if errs:
+            print("CHECK FAILED: test video", errs)
+            return 1
     passed = []
     for pf in publish.PLATFORMS:
         c = chans.get(pf)
         if not c or app.problem(c):
             print(f"{pf}: NOT READY ({app.problem(c) if c else 'not connected'})")
             continue
-        pid = None
+        client, v = hub.route[pf], quality.adapt(story, pf)
+        v["title"], v["text"] = "Integration test", f"Integration test {store.iso(store.now())}\n{v['text']}"
         try:
-            v = quality.adapt(story, pf)
-            v["title"], v["text"] = "Integration test", f"Integration test {store.iso(store.now())}\n{v['text']}"
-            inp = buf.payload(pf, c["id"], buf.upload(out / "video.mp4"), v, store.now() + timedelta(days=30))
             if pf == "youtube":
-                inp["metadata"]["youtube"].update(privacy="private", notifySubscribers=False)
-                inp["mode"] = "shareNow"
-                del inp["dueAt"]
-                pid = buf.submit(inp)
+                pid = client.insert(out / "video.mp4", v)
                 for _ in range(20):
                     wait(15)
-                    d = buf.details(pid)
-                    if d["status"] in ("sent", "error"):
+                    d = client.details(pid)
+                    if d and d["processed"]:
                         break
-                if d["status"] != "sent":
-                    raise publish.PublishError(f"status {d['status']}: {(d['error'] or {}).get('message', 'timeout')}")
-                print(f"{pf}: OK, private upload confirmed by the platform")
+                if not d or not d["processed"] or d["privacy"] != "private":
+                    raise publish.PublishError("private video was not processed")
+                if client.find(v["text"]) != pid:
+                    raise publish.PublishError("duplicate protection does not see the uploaded video")
+                print(f"{pf}: OK, private video processed by YouTube, duplicate protection works")
             else:
+                inp = client.payload(pf, c["id"], client.upload(out / "video.mp4"), v, store.now() + timedelta(days=30))
                 inp["saveToDraft"] = True
-                pid = buf.submit(inp)
-                if buf.details(pid)["status"] != "draft":
+                pid = client.submit(inp)
+                if client.details(pid)["status"] != "draft":
                     raise publish.PublishError("post is not a draft")
+                client.delete(pid)
                 print(f"{pf}: OK, upload and draft accepted (delivery itself has no private mode and is unproven)")
-                buf.delete(pid)
             passed.append(pf)
         except publish.PublishError as e:
             print(f"{pf}: FAILED ({e})")
     print("CHECK RESULT: passed =", passed)
-    return 0 if passed and len(passed) == len(chans) else 1
+    return 0 if passed and len(passed) == len(chans) and not hub.errors else 1

@@ -27,7 +27,7 @@ def produce(posts, tr, seed):
     raise RuntimeError("three ideas in a row failed the quality gate")
 
 
-def sync(buf, posts):
+def sync(hub, posts):
     """Refresh status and metrics. Old posts are polled less often to stay within the free API limits."""
     now = store.now()
     for p in posts:
@@ -37,9 +37,11 @@ def sync(buf, posts):
                 continue
             if age > 7 and ch.get("synced") and (now - store.parse(ch["synced"])).days < 5:
                 continue
-            d = buf.details(ch["id"])
+            if pf not in hub.route:  # service unreachable or not connected: keep the last known values
+                continue
+            d = hub.details(pf, ch["id"])
             if d is None:
-                ch["status"], ch["error"] = "error", "post no longer exists in Buffer"
+                ch["status"], ch["error"] = "error", "post no longer exists"
                 continue
             ch.update(status=d["status"], url=d["externalLink"], synced=store.iso(now))
             if d["error"]:
@@ -71,7 +73,7 @@ def run():
         if not cost.runtime_ok():
             st["result"] = "pausiert: Rechenzeit-Limit des Monats erreicht"
         elif not publish.enabled():
-            st.update(connected=bool(os.environ.get("BUFFER_API_KEY")), result="wartet auf Freischaltung")
+            st.update(result="wartet auf Freischaltung")
         else:
             cycle(st, posts, errors)
             st["result"] = "Fehler" if errors else "ok"
@@ -91,31 +93,30 @@ def run():
 
 
 def cycle(st, posts, errors):
-    buf = publish.Buffer(os.environ["BUFFER_API_KEY"])
-    chans = buf.connect()
-    st["connected"] = True
+    hub = publish.Hub.from_env()
+    chans = hub.connect()
+    errors += hub.errors
     st["channels"] = {pf: {"name": c["name"], "problem": problem(c)} for pf, c in chans.items()}
-    st["followers"] = {"youtube": publish.youtube_subscribers(chans["youtube"]["serviceId"])} if "youtube" in chans else {}
-    if st["followers"].get("youtube") is not None:
+    st["followers"] = {pf: c["followers"] for pf, c in chans.items() if c.get("followers") is not None}
+    if st["followers"]:
         hist = store.load("followers", {})
         hist[store.now().strftime("%Y-%m-%d")] = st["followers"]
         store.save("followers", hist)
-    sync(buf, posts)
+    sync(hub, posts)
     for pf, c in st["channels"].items():
         if not c["problem"] and tripped(posts, pf):
             c["problem"] = "nach mehreren Fehlern automatisch pausiert"
     ready = {pf: c for pf, c in chans.items() if not st["channels"][pf]["problem"] and pf in config.CFG["publishing"]["live"]}
     if not ready:
-        raise publish.PublishError("no released and working channel in Buffer")
-    # Buffer itself is asked as well: if saving our state ever failed, days are still not filled twice.
-    taken = {p["dueAt"][:10] for p in buf.posts([c["id"] for c in ready.values()], ["scheduled", "sending"]) if p["dueAt"]}
+        raise publish.PublishError("no released and working channel")
+    # The services are asked as well: if saving our state ever failed, days are still not filled twice.
+    taken = set().union(*hub.scheduled_days(ready).values())
     todo = [d for d in missing_days(posts, ready) if d[0] not in taken]
     if not todo:
         return
     tr = trends.collect(ideas.KNOWN)
     for day, platforms in todo:
         story, out, dur = produce(posts, tr, day)
-        asset = buf.upload(out / "video.mp4")
         post = {"key": story.key, "format": story.format, "hook": story.hook, "title": story.title, "day": day,
                 "countries": story.countries, "duration": round(dur, 1), "facts": story.facts,
                 "created": store.iso(store.now()), "channels": {}}
@@ -125,7 +126,7 @@ def cycle(st, posts, errors):
             due = datetime.fromisoformat(f"{day}T{slot}:00").replace(tzinfo=timezone.utc)
             due = max(due, store.now() + timedelta(minutes=20))
             try:
-                pid = buf.create(pf, ready[pf]["id"], asset, quality.adapt(story, pf), due)
+                pid = hub.publish(pf, ready[pf]["id"], out / "video.mp4", quality.adapt(story, pf), due)
                 post["channels"][pf] = {"id": pid, "due": store.iso(due), "slot": slot, "status": "scheduled"}
                 store.log("scheduled", platform=pf, key=story.key, due=store.iso(due))
             except publish.RateLimited:
