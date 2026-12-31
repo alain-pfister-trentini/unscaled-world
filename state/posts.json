@@ -1,0 +1,87 @@
+[
+ {
+  "channels": {
+   "youtube": {
+    "due": "2026-12-31T15:30:00Z",
+    "id": "2J-kit58tjg",
+    "slot": "15:30",
+    "status": "scheduled"
+   }
+  },
+  "countries": [
+   "GRL",
+   "BRA"
+  ],
+  "created": "2026-12-31T14:11:00Z",
+  "day": "2026-12-31",
+  "duration": 18.8,
+  "facts": [
+   "Greenland: 2,154,805 km²",
+   "Brazil: 8,499,330 km²",
+   "True area ratio 3.944 = 3.9, whole copies 3",
+   "Mercator apparent area ratio 3.93"
+  ],
+  "format": "true_size",
+  "hook": "real",
+  "key": "true_size:GRL:BRA",
+  "title": "How big Greenland really is"
+ },
+ {
+  "channels": {
+   "youtube": {
+    "due": "2027-01-01T15:30:00Z",
+    "id": "xN2Iwx2aH1w",
+    "slot": "15:30",
+    "status": "scheduled"
+   }
+  },
+  "countries": [
+   "CAN",
+   "GBR",
+   "IRL",
+   "NLD"
+  ],
+  "created": "2026-12-31T14:11:35Z",
+  "day": "2027-01-01",
+  "duration": 26.9,
+  "facts": [
+   "Edinburgh 55.95 N, Vancouver 49.28 N, difference 6.67 degrees = about 740 km",
+   "Dublin 53.34 N, Halifax 44.65 N, difference 8.69 degrees = about 970 km",
+   "Amsterdam 52.35 N, Ottawa 45.42 N, difference 6.93 degrees = about 770 km"
+  ],
+  "format": "further_north",
+  "hook": "quiz",
+  "key": "further_north:Amsterdam>Ottawa|Dublin>Halifax|Edinburgh>Vancouver",
+  "title": "Which city is further north?"
+ },
+ {
+  "channels": {
+   "youtube": {
+    "due": "2027-01-02T15:30:00Z",
+    "id": "VCON8JBrS0g",
+    "slot": "15:30",
+    "status": "scheduled"
+   }
+  },
+  "countries": [
+   "JPN",
+   "ZMB",
+   "PRY",
+   "OMN"
+  ],
+  "created": "2026-12-31T14:11:56Z",
+  "day": "2027-01-02",
+  "duration": 25.1,
+  "facts": [
+   "Japan: population 123,367,000 (2025)",
+   "Zambia: population 21,913,900 (2025)",
+   "Paraguay: population 7,013,080 (2025)",
+   "Oman: population 5,494,690 (2025)",
+   "4 rounds"
+  ],
+  "format": "shape_quiz",
+  "hook": "last",
+  "key": "shape_quiz:JPN:OMN:PRY:ZMB",
+  "title": "Can you get the last country?"
+ }
+]

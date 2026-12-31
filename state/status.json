@@ -1,7 +1,16 @@
 {
+ "channels": {
+  "youtube": {
+   "name": "Unscaled World",
+   "problem": ""
+  }
+ },
  "connected": false,
  "errors": [],
- "last_run": "2026-12-31T09:54:03Z",
+ "followers": {
+  "youtube": 0
+ },
+ "last_run": "2026-12-31T14:10:28Z",
  "paused": false,
- "result": "wartet auf Freischaltung"
+ "result": "ok"
 }

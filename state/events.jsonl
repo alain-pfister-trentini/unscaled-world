@@ -1,0 +1,11 @@
+{"at": "2026-12-31T14:10:34Z", "kind": "trend_source_limited", "source": "pageviews", "error": "HTTP Error 429: Too Many Requests"}
+{"at": "2026-12-31T14:10:36Z", "kind": "trend_fallback", "source": "population"}
+{"at": "2026-12-31T14:10:37Z", "kind": "idea_chosen", "key": "true_size:GRL:BRA", "hook": "real", "score": 0.688, "factors": {"popularity": 0.462, "velocity": 0.244, "competition": 0.5, "relevance": 0.95, "virality": 1, "effort": 0.8, "monetisation": 0.7}}
+{"at": "2026-12-31T14:11:00Z", "kind": "rendered", "key": "true_size:GRL:BRA", "seconds": 18.8, "took": 22.9}
+{"at": "2026-12-31T14:11:02Z", "kind": "scheduled", "platform": "youtube", "key": "true_size:GRL:BRA", "due": "2026-12-31T15:30:00Z"}
+{"at": "2026-12-31T14:11:02Z", "kind": "idea_chosen", "key": "further_north:Amsterdam>Ottawa|Dublin>Halifax|Edinburgh>Vancouver", "hook": "quiz", "score": 0.69, "factors": {"popularity": 0.503, "velocity": 0.222, "competition": 0.6, "relevance": 0.9, "virality": 0.75, "effort": 0.9, "monetisation": 0.7}}
+{"at": "2026-12-31T14:11:35Z", "kind": "rendered", "key": "further_north:Amsterdam>Ottawa|Dublin>Halifax|Edinburgh>Vancouver", "seconds": 26.9, "took": 32.4}
+{"at": "2026-12-31T14:11:37Z", "kind": "scheduled", "platform": "youtube", "key": "further_north:Amsterdam>Ottawa|Dublin>Halifax|Edinburgh>Vancouver", "due": "2027-01-01T15:30:00Z"}
+{"at": "2026-12-31T14:11:37Z", "kind": "idea_chosen", "key": "shape_quiz:JPN:OMN:PRY:ZMB", "hook": "last", "score": 0.605, "factors": {"popularity": 0.44, "velocity": 0.2, "competition": 0.4, "relevance": 0.85, "virality": 0.7, "effort": 0.9, "monetisation": 0.6}}
+{"at": "2026-12-31T14:11:56Z", "kind": "rendered", "key": "shape_quiz:JPN:OMN:PRY:ZMB", "seconds": 25.1, "took": 19.2}
+{"at": "2026-12-31T14:11:59Z", "kind": "scheduled", "platform": "youtube", "key": "shape_quiz:JPN:OMN:PRY:ZMB", "due": "2027-01-02T15:30:00Z"}

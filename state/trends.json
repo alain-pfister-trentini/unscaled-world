@@ -1,0 +1,775 @@
+{
+ "at": "2026-12-31T14:10:36Z",
+ "countries": {
+  "AGO": {
+   "in_news": 0,
+   "popularity": 0.659,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "ARG": {
+   "in_news": 0,
+   "popularity": 0.681,
+   "velocity": 0.993,
+   "veto": false
+  },
+  "AUS": {
+   "in_news": 1,
+   "popularity": 0.527,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "AUT": {
+   "in_news": 0,
+   "popularity": 0.264,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "BEL": {
+   "in_news": 0,
+   "popularity": 0.363,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "BGD": {
+   "in_news": 0,
+   "popularity": 0.912,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "BGR": {
+   "in_news": 0,
+   "popularity": 0.198,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "BLR": {
+   "in_news": 0,
+   "popularity": 0.242,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "BOL": {
+   "in_news": 0,
+   "popularity": 0.385,
+   "velocity": 1.219,
+   "veto": false
+  },
+  "BRA": {
+   "in_news": 0,
+   "popularity": 0.923,
+   "velocity": 1.044,
+   "veto": false
+  },
+  "BWA": {
+   "in_news": 0,
+   "popularity": 0.044,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "CAN": {
+   "in_news": 0,
+   "popularity": 0.67,
+   "velocity": 1.022,
+   "veto": false
+  },
+  "CHE": {
+   "in_news": 0,
+   "popularity": 0.253,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "CHL": {
+   "in_news": 0,
+   "popularity": 0.462,
+   "velocity": 1.104,
+   "veto": false
+  },
+  "CHN": {
+   "in_news": 0,
+   "popularity": 0.978,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "CMR": {
+   "in_news": 0,
+   "popularity": 0.56,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "COD": {
+   "in_news": 1,
+   "popularity": 0.846,
+   "velocity": 1.0,
+   "veto": true
+  },
+  "COL": {
+   "in_news": 0,
+   "popularity": 0.725,
+   "velocity": 1.256,
+   "veto": false
+  },
+  "CRI": {
+   "in_news": 0,
+   "popularity": 0.121,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "CUB": {
+   "in_news": 3,
+   "popularity": 0.33,
+   "velocity": 1.0,
+   "veto": true
+  },
+  "CZE": {
+   "in_news": 0,
+   "popularity": 0.319,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "DEU": {
+   "in_news": 0,
+   "popularity": 0.813,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "DNK": {
+   "in_news": 0,
+   "popularity": 0.187,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "DZA": {
+   "in_news": 0,
+   "popularity": 0.692,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "ECU": {
+   "in_news": 1,
+   "popularity": 0.429,
+   "velocity": 1.052,
+   "veto": true
+  },
+  "EGY": {
+   "in_news": 0,
+   "popularity": 0.868,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "ESP": {
+   "in_news": 0,
+   "popularity": 0.703,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "EST": {
+   "in_news": 0,
+   "popularity": 0.022,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "ETH": {
+   "in_news": 0,
+   "popularity": 0.901,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "FIN": {
+   "in_news": 0,
+   "popularity": 0.176,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "FRA": {
+   "in_news": 0,
+   "popularity": 0.769,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "GBR": {
+   "in_news": 0,
+   "popularity": 0.78,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "GHA": {
+   "in_news": 0,
+   "popularity": 0.593,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "GRC": {
+   "in_news": 0,
+   "popularity": 0.286,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "GRL": {
+   "in_news": 0,
+   "popularity": 0.0,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "GTM": {
+   "in_news": 0,
+   "popularity": 0.44,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "HND": {
+   "in_news": 0,
+   "popularity": 0.341,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "HRV": {
+   "in_news": 0,
+   "popularity": 0.099,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "HUN": {
+   "in_news": 0,
+   "popularity": 0.275,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "IDN": {
+   "in_news": 0,
+   "popularity": 0.956,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "IND": {
+   "in_news": 0,
+   "popularity": 0.989,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "IRL": {
+   "in_news": 0,
+   "popularity": 0.143,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "ISL": {
+   "in_news": 0,
+   "popularity": 0.011,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "ITA": {
+   "in_news": 1,
+   "popularity": 0.747,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "JPN": {
+   "in_news": 0,
+   "popularity": 0.879,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "KAZ": {
+   "in_news": 0,
+   "popularity": 0.473,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "KEN": {
+   "in_news": 0,
+   "popularity": 0.736,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "KHM": {
+   "in_news": 0,
+   "popularity": 0.407,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "KOR": {
+   "in_news": 0,
+   "popularity": 0.714,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "LAO": {
+   "in_news": 0,
+   "popularity": 0.231,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "LKA": {
+   "in_news": 0,
+   "popularity": 0.495,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "LTU": {
+   "in_news": 0,
+   "popularity": 0.055,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "LVA": {
+   "in_news": 0,
+   "popularity": 0.033,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "MDG": {
+   "in_news": 0,
+   "popularity": 0.571,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "MEX": {
+   "in_news": 0,
+   "popularity": 0.89,
+   "velocity": 0.961,
+   "veto": false
+  },
+  "MLI": {
+   "in_news": 0,
+   "popularity": 0.516,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "MNG": {
+   "in_news": 0,
+   "popularity": 0.088,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "MOZ": {
+   "in_news": 0,
+   "popularity": 0.604,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "MYS": {
+   "in_news": 0,
+   "popularity": 0.615,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "NAM": {
+   "in_news": 0,
+   "popularity": 0.066,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "NER": {
+   "in_news": 0,
+   "popularity": 0.538,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "NGA": {
+   "in_news": 0,
+   "popularity": 0.934,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "NIC": {
+   "in_news": 0,
+   "popularity": 0.209,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "NLD": {
+   "in_news": 0,
+   "popularity": 0.418,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "NOR": {
+   "in_news": 0,
+   "popularity": 0.165,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "NPL": {
+   "in_news": 0,
+   "popularity": 0.549,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "NZL": {
+   "in_news": 0,
+   "popularity": 0.132,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "OMN": {
+   "in_news": 0,
+   "popularity": 0.154,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "PAK": {
+   "in_news": 0,
+   "popularity": 0.945,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "PAN": {
+   "in_news": 0,
+   "popularity": 0.11,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "PER": {
+   "in_news": 0,
+   "popularity": 0.582,
+   "velocity": 1.05,
+   "veto": false
+  },
+  "PHL": {
+   "in_news": 0,
+   "popularity": 0.857,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "PNG": {
+   "in_news": 0,
+   "popularity": 0.308,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "POL": {
+   "in_news": 0,
+   "popularity": 0.626,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "PRT": {
+   "in_news": 0,
+   "popularity": 0.352,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "PRY": {
+   "in_news": 0,
+   "popularity": 0.22,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "ROU": {
+   "in_news": 0,
+   "popularity": 0.451,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "SAU": {
+   "in_news": 0,
+   "popularity": 0.637,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "SWE": {
+   "in_news": 0,
+   "popularity": 0.297,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "TCD": {
+   "in_news": 0,
+   "popularity": 0.484,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "THA": {
+   "in_news": 1,
+   "popularity": 0.802,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "TUN": {
+   "in_news": 0,
+   "popularity": 0.374,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "TUR": {
+   "in_news": 0,
+   "popularity": 0.824,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "TZA": {
+   "in_news": 0,
+   "popularity": 0.791,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "URY": {
+   "in_news": 0,
+   "popularity": 0.077,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "USA": {
+   "in_news": 3,
+   "popularity": 0.967,
+   "velocity": 1.033,
+   "veto": true
+  },
+  "UZB": {
+   "in_news": 0,
+   "popularity": 0.648,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "VNM": {
+   "in_news": 0,
+   "popularity": 0.835,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "ZAF": {
+   "in_news": 0,
+   "popularity": 0.758,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "ZMB": {
+   "in_news": 0,
+   "popularity": 0.505,
+   "velocity": 1.0,
+   "veto": false
+  },
+  "ZWE": {
+   "in_news": 0,
+   "popularity": 0.396,
+   "velocity": 1.0,
+   "veto": false
+  }
+ },
+ "news_at": "2026-12-31T14:10:36Z",
+ "news_checked": true,
+ "pageviews": {
+  "ARG": {
+   "day": "20261229",
+   "views": [
+    4247,
+    5556,
+    5449,
+    5667,
+    4835,
+    4866,
+    4123,
+    4222,
+    4921,
+    4184,
+    5018,
+    5158,
+    5477,
+    4536,
+    4501,
+    5270,
+    4809
+   ]
+  },
+  "BOL": {
+   "day": "20261229",
+   "views": [
+    2249,
+    2536,
+    2564,
+    2734,
+    2515,
+    2099,
+    1937,
+    2162,
+    2244,
+    2272,
+    2236,
+    2211,
+    2058,
+    2289,
+    2537,
+    2733,
+    2944
+   ]
+  },
+  "BRA": {
+   "day": "20261229",
+   "views": [
+    5831,
+    6612,
+    7030,
+    6882,
+    6360,
+    5689,
+    5359,
+    5059,
+    5365,
+    5334,
+    5575,
+    5050,
+    5098,
+    5257,
+    5476,
+    5832,
+    5826
+   ]
+  },
+  "CAN": {
+   "day": "20261229",
+   "views": [
+    9582,
+    10402,
+    10362,
+    9631,
+    9775,
+    9298,
+    8351,
+    8056,
+    8482,
+    8483,
+    8573,
+    7347,
+    7333,
+    7771,
+    8338,
+    9578,
+    8226
+   ]
+  },
+  "CHL": {
+   "day": "20261229",
+   "views": [
+    2851,
+    3052,
+    3031,
+    2794,
+    2909,
+    2793,
+    2469,
+    2671,
+    2806,
+    2948,
+    5035,
+    3082,
+    2625,
+    2707,
+    2892,
+    3097,
+    3383
+   ]
+  },
+  "COL": {
+   "day": "20261229",
+   "views": [
+    3229,
+    3955,
+    4334,
+    4049,
+    3457,
+    3238,
+    3162,
+    3153,
+    3151,
+    3219,
+    3203,
+    3077,
+    2999,
+    3226,
+    3273,
+    4276,
+    4595
+   ]
+  },
+  "ECU": {
+   "day": "20261229",
+   "views": [
+    2347,
+    5340,
+    2878,
+    2581,
+    2211,
+    2145,
+    1960,
+    2268,
+    2201,
+    2025,
+    1962,
+    1954,
+    2168,
+    2343,
+    2305,
+    2352,
+    2307
+   ]
+  },
+  "MEX": {
+   "day": "20261229",
+   "views": [
+    5354,
+    7023,
+    8919,
+    8870,
+    8439,
+    7147,
+    5810,
+    5055,
+    6299,
+    5934,
+    6179,
+    5551,
+    4607,
+    4913,
+    5300,
+    6128,
+    6024
+   ]
+  },
+  "PER": {
+   "day": "20261229",
+   "views": [
+    2383,
+    2719,
+    2788,
+    2840,
+    2887,
+    2674,
+    2647,
+    2386,
+    2548,
+    2372,
+    2577,
+    2919,
+    2468,
+    2387,
+    2502,
+    2716,
+    3007
+   ]
+  },
+  "USA": {
+   "day": "20261229",
+   "views": [
+    22985,
+    30520,
+    30290,
+    29814,
+    29468,
+    27034,
+    20743,
+    21342,
+    23971,
+    23267,
+    22962,
+    21779,
+    21089,
+    21010,
+    22169,
+    25581,
+    23926
+   ]
+  }
+ }
+}
