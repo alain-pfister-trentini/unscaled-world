@@ -8,7 +8,7 @@
 |---|---|
 | Nische | Karten, Grössenvergleiche und Weltdaten |
 | Zielgruppe | Neugierige 16–40, englischsprachig, weltweit (A) |
-| Marke | Unscaled World, `@unscaledworld`, „Maps lie. We measure.“ |
+| Marke | Unscaled World, `@unscaledworld` (TikTok: `@unscaled.world`), „Maps lie. We measure.“ |
 | Plattformen | TikTok, Instagram Reels, YouTube Shorts |
 | Format | 14–27 s, erzählt, aus geprüften offenen Daten animiert |
 
@@ -64,7 +64,7 @@ Quiz ist als Serie in der gewählten Nische enthalten.
 | Reddit, LinkedIn, Snapchat | A: Eigenwerbungsregeln, unpassende Zielgruppe bzw. schwache Automatisierung | nein |
 
 ## Name
-Am 31.12.2026: YouTube-Handle ergab 404, TikTok kein Profil, `unscaledworld.com` nicht registriert. Instagram liess sich nicht prüfen.
+Am 31.12.2026: YouTube-Handle ergab 404, TikTok kein Profil (bei der Anmeldung war der Name dennoch vergeben oder gesperrt, dort gilt `@unscaled.world`), `unscaledworld.com` nicht registriert. Instagram liess sich nicht prüfen.
 Eine Websuche fand keine gleichnamige Marke. Eine amtliche Markenrecherche (IGE, EUIPO, USPTO) wurde nicht gemacht.
 
 ## Auswertung nach 30 Tagen
