@@ -16,7 +16,7 @@ max_ci_minutes_month = 1500
 [publishing]
 # Platforms that passed the integration test and may go public. Empty list = nothing is published.
 # Real publishing additionally needs the secrets listed in docs/OPERATIONS.md. The variable PUBLISH_PAUSED=true stops everything.
-live = ["youtube", "tiktok"]
+live = ["youtube", "tiktok", "instagram"]
 max_errors_week = 3       # this many failed posts within 7 days pause the platform
 queue_days = 2            # keep this many days scheduled ahead, so one failed run does not leave a gap
 max_new_per_run = 3       # one video per day; Buffer free plan allows 10 scheduled posts per channel

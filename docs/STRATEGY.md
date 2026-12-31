@@ -8,7 +8,7 @@
 |---|---|
 | Nische | Karten, Grössenvergleiche und Weltdaten |
 | Zielgruppe | Neugierige 16–40, englischsprachig, weltweit (A) |
-| Marke | Unscaled World, `@unscaledworld` (TikTok: `@unscaled.world`), „Maps lie. We measure.“ |
+| Marke | Unscaled World, `@unscaledworld` (TikTok, Instagram: `@unscaled.world`), „Maps lie. We measure.“ |
 | Plattformen | TikTok, Instagram Reels, YouTube Shorts |
 | Format | 14–27 s, erzählt, aus geprüften offenen Daten animiert |
 
