@@ -37,6 +37,8 @@ def clean(metrics, pf, duration):
         m = {{"reactions": "likes"}.get(k, k): v for k, v in m.items() if v}
         if "averageTimeWatched" in m and duration:
             m["avgViewPercentage"] = round(100 * m["averageTimeWatched"] / duration, 1)
+    if not m.get("avgViewPercentage"):  # nobody watches 0 %: the platform has not calculated it yet
+        m.pop("avgViewPercentage", None)
     return m
 
 

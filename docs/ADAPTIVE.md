@@ -48,7 +48,7 @@ Nur nach der Basisphase, nie während eines Tests, nur bei freiem Platz. Es zäh
 Buffer schreibt 0, wenn eine Plattform einen Wert auslässt. Nullen von TikTok und Instagram gelten deshalb als unbekannt.
 
 ## Limits
-- **Buffer Free:** 10 geplante Beiträge pro Kanal; 150 Abfragen in 15 Minuten, 600 am Tag, 1000 pro Kanal in 30 Tagen (bei uns 2000). Zusätzliche Abfragen kosten nur, wenn jemand Guthaben kauft; die Engine kann das nicht.
+- **Buffer Free:** 10 geplante Beiträge pro Kanal; 150 Abfragen in 15 Minuten, 600 am Tag, 1000 pro Kanal in 30 Tagen (bei drei verbundenen Kanälen 3000). Zusätzliche Abfragen kosten nur, wenn jemand Guthaben kauft; die Engine kann das nicht.
 - **YouTube:** 100 Uploads pro Tag im kostenlosen Kontingent.
 - **TikTok, Instagram:** Das Tageslimit fragt die Engine bei Buffer ab und hält es ein.
 - Bei voller Warteschlange wird gar nicht erst gerendert. Der Tag bleibt offen und wird später gefüllt.

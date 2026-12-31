@@ -531,6 +531,7 @@ def test_measurements_are_kept_at_fixed_ages_and_zeros_are_unknown(monkeypatch):
     app.sync(hub, p)
     ch = p[0]["channels"]["tiktok"]
     assert ch["metrics"] == {"views": 50, "likes": 4, "averageTimeWatched": 15, "avgViewPercentage": 75.0}
+    assert app.clean([{"type": "views", "value": 0}, {"type": "avgViewPercentage", "value": 0}], "youtube", 20) == {"views": 0}
     assert set(ch["snaps"]) == {"48", "72"} and ch["public"]  # counted views prove that it is visible
 
 
