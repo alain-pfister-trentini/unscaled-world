@@ -5,17 +5,16 @@
     "due": "2026-12-31T15:30:00Z",
     "id": "2J-kit58tjg",
     "metrics": {
-     "avgViewPercentage": 0,
      "comments": 0,
      "follows": 0,
-     "likes": 0,
+     "likes": 8,
      "shares": 0,
-     "views": 0
+     "views": 547
     },
     "public": "2026-12-31T15:32:50Z",
     "slot": "15:30",
     "status": "sent",
-    "synced": "2026-12-31T15:32:50Z",
+    "synced": "2026-12-31T20:46:10Z",
     "url": "https://www.youtube.com/shorts/2J-kit58tjg"
    }
   },
@@ -101,7 +100,9 @@
     "due": "2026-12-31T20:30:00Z",
     "id": "6b366ab5e2ea5b483656cb0f",
     "slot": "20:30",
-    "status": "scheduled"
+    "status": "sent",
+    "synced": "2026-12-31T20:46:10Z",
+    "url": "https://tiktok.com/@unscaled.world/video/7725568275219778855"
    }
   },
   "countries": [
