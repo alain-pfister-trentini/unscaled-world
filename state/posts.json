@@ -83,5 +83,89 @@
   "hook": "last",
   "key": "shape_quiz:JPN:OMN:PRY:ZMB",
   "title": "Can you get the last country?"
+ },
+ {
+  "channels": {
+   "tiktok": {
+    "due": "2026-12-31T20:30:00Z",
+    "id": "6b366ab5e2ea5b483656cb0f",
+    "slot": "20:30",
+    "status": "scheduled"
+   }
+  },
+  "countries": [
+   "ISL",
+   "CMR"
+  ],
+  "created": "2026-12-31T14:46:12Z",
+  "day": "2026-12-31",
+  "duration": 19.2,
+  "facts": [
+   "Iceland: 101,164 km²",
+   "Cameroon: 465,886 km²",
+   "True area ratio 4.605 = 4.6, whole copies 4",
+   "Mercator apparent area ratio 1.20"
+  ],
+  "format": "true_size",
+  "hook": "real",
+  "key": "true_size:ISL:CMR",
+  "title": "How big Iceland really is"
+ },
+ {
+  "channels": {
+   "tiktok": {
+    "due": "2027-01-01T16:30:00Z",
+    "id": "6b366ad65871fb99d5e8572c",
+    "slot": "16:30",
+    "status": "scheduled"
+   }
+  },
+  "countries": [
+   "CAN",
+   "DEU",
+   "SWE"
+  ],
+  "created": "2026-12-31T14:46:46Z",
+  "day": "2027-01-01",
+  "duration": 26.0,
+  "facts": [
+   "Stockholm 59.35 N, Winnipeg 49.88 N, difference 9.47 degrees = about 1050 km",
+   "Hamburg 53.55 N, Montréal 45.5 N, difference 8.05 degrees = about 900 km",
+   "Munich 48.13 N, Halifax 44.65 N, difference 3.48 degrees = about 390 km"
+  ],
+  "format": "further_north",
+  "hook": "quiz",
+  "key": "further_north:Hamburg>Montréal|Munich>Halifax|Stockholm>Winnipeg",
+  "title": "Which city is further north?"
+ },
+ {
+  "channels": {
+   "tiktok": {
+    "due": "2027-01-02T16:30:00Z",
+    "id": "6b366aee0ddb17bb3e78d176",
+    "slot": "16:30",
+    "status": "scheduled"
+   }
+  },
+  "countries": [
+   "ESP",
+   "MLI",
+   "COL",
+   "MNG"
+  ],
+  "created": "2026-12-31T14:47:09Z",
+  "day": "2027-01-02",
+  "duration": 25.1,
+  "facts": [
+   "Spain: population 49,359,200 (2025)",
+   "Mali: population 25,198,800 (2025)",
+   "Colombia: population 53,425,600 (2025)",
+   "Mongolia: population 3,572,840 (2025)",
+   "4 rounds"
+  ],
+  "format": "shape_quiz",
+  "hook": "last",
+  "key": "shape_quiz:COL:ESP:MLI:MNG",
+  "title": "Can you get the last country?"
  }
 ]
