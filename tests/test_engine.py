@@ -90,7 +90,7 @@ def test_quakes_with_possible_casualties_are_never_used():
 
 # --- trends
 def test_country_in_bad_news_is_vetoed(monkeypatch):
-    monkeypatch.setattr(trends, "pageviews", lambda cs, e, k: {c: [100] * 14 for c in cs})
+    monkeypatch.setattr(trends, "pageviews", lambda cs, e, k: {c: {"day": e.strftime("%Y%m%d"), "views": [100] * 14} for c in cs})
     monkeypatch.setattr(trends, "headlines", lambda: [("wikipedia_news", "Dozens killed in Peru"), ("g", "Chile wins cup")])
     t = trends.collect(["PER", "CHL"])
     assert not trends.allowed("PER", t) and trends.allowed("CHL", t)
@@ -98,7 +98,7 @@ def test_country_in_bad_news_is_vetoed(monkeypatch):
 
 
 def test_unexplained_spike_is_vetoed(monkeypatch):
-    monkeypatch.setattr(trends, "pageviews", lambda cs, e, k: {c: [100] * 11 + [900] * 3 for c in cs})
+    monkeypatch.setattr(trends, "pageviews", lambda cs, e, k: {c: {"day": e.strftime("%Y%m%d"), "views": [100] * 11 + [900] * 3} for c in cs})
     monkeypatch.setattr(trends, "headlines", lambda: [("wikipedia_news", "nothing")])
     assert not trends.allowed("PER", trends.collect(["PER"]))
 
@@ -275,3 +275,21 @@ def test_repository_contains_no_secrets_or_private_addresses():
     for f in files:
         if not f.endswith((".png", ".ttf", ".gz")):
             assert not bad.search((config.ROOT / f).read_text()), f
+
+
+def test_old_pageviews_keep_popularity_but_not_growth():
+    end = store.now()
+    day = lambda n: (end - timedelta(days=n)).strftime("%Y%m%d")
+    spike = [100] * 11 + [900] * 3
+    usual, growth = trends.signals({"A": {"day": day(1), "views": spike}, "B": {"day": day(40), "views": spike},
+                                    "C": {"day": day(120), "views": spike}}, end)
+    assert set(usual) == {"A", "B"} and usual["B"] == 100  # a short spike does not make a country popular
+    assert growth == {"A": 9.0}
+
+
+def test_without_pageviews_large_countries_count_as_better_known(monkeypatch):
+    monkeypatch.setattr(trends, "pageviews", lambda cs, e, k: {})
+    monkeypatch.setattr(trends, "headlines", lambda: [])
+    c = trends.collect(ideas.KNOWN)["countries"]
+    assert c["IND"]["popularity"] > c["DEU"]["popularity"] > c["ISL"]["popularity"]
+    assert {x["velocity"] for x in c.values()} == {1.0}

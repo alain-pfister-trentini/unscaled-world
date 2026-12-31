@@ -1,12 +1,15 @@
 # Betrieb
 
 ## Einmalige Inbetriebnahme
-**Eigentümer** (Identität, Telefonnummer und Zustimmung zu den Bedingungen lassen sich nicht automatisieren):
-1. Eigene E-Mail-Adresse für die Marke anlegen, zugleich Kooperationskontakt.
-2. `unscaledworld` auf TikTok, Instagram (professionelles Konto, Creator) und YouTube anlegen. Texte unten, Bilder in `brand/`.
-3. Gratiskonto bei [Buffer](https://buffer.com) **nur für diese Marke** anlegen und die Kanäle verbinden. Keine Zahlungsdaten.
-4. Buffer → Settings → API: Schlüssel mit Rechten für Konto (lesen), Posts (lesen/schreiben), Assets (lesen/schreiben), Insights (lesen).
-   In GitHub als Actions-Secret `BUFFER_API_KEY` speichern (nie in Chat oder Dateien).
+**Eigentümer.** Proton, Instagram und YouTube untersagen automatisierte Registrierung bzw. automatisierten Zugriff in ihren Bedingungen.
+Google und Buffer verlangen wahre Angaben zur Person. Ein Google-Konto genügt als Anmeldung für alles Weitere:
+1. [Google-Konto](https://accounts.google.com/signup) für die Marke anlegen, damit [YouTube-Kanal](https://www.youtube.com/create_channel)
+   `Unscaled World` / `@unscaledworld` erstellen. Texte unten, Bilder in `brand/`.
+2. [Buffer](https://login.buffer.com/signup) mit „Continue with Google“ öffnen (Gratistarif, keine Zahlungsdaten) und YouTube verbinden.
+3. [API-Schlüssel](https://publish.buffer.com/settings/api) mit Rechten für Konto (lesen), Posts (lesen/schreiben), Assets (lesen/schreiben),
+   Insights (lesen) erstellen und als [Secret](https://github.com/alain-pfister-trentini/unscaled-world/settings/secrets/actions/new) `BUFFER_API_KEY` speichern
+   (nie in Chat oder Dateien).
+4. Später: TikTok (ebenfalls „Continue with Google“) und Instagram (professionelles Konto) anlegen und in Buffer verbinden.
 
 **Danach ohne Eigentümer:**
 5. Workflow „Rehearsal“ mit `check`: lädt ein Testvideo hoch, legt auf TikTok und Instagram einen Entwurf an und löscht ihn wieder,
@@ -45,7 +48,7 @@ Ohne Lizenzdatei bleiben die Rechte am Code vorbehalten.
 ## Bekannte Lücken
 - Follower von TikTok und Instagram liefert Buffer nicht; das Dashboard zeigt sie als nicht verfügbar.
 - Kommentare werden gezählt, aber weder gelesen noch beantwortet.
-- Wikimedia drosselt Cloud-Adressen zeitweise. Dann fehlt die Trend-Dynamik, der Betrieb läuft weiter.
+- Wikimedia drosselt Cloud-Adressen zeitweise. Dann zählt die Beliebtheit aus bis zu 90 Tage alten Messungen, ersatzweise die Einwohnerzahl als grobe Näherung. Nur die Trend-Dynamik fehlt.
 - Media Kit ist noch nicht gebaut (sinnvoll erst mit echten Zahlen).
 
 - Einnahmen erfasst nur, was in `state/revenue.json` eingetragen wird (`[{"amount": 100, "source": "…"}]`).

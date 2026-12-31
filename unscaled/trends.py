@@ -8,7 +8,7 @@ from datetime import timedelta
 
 import numpy as np
 
-from . import store
+from . import data, store
 from .formats import SENSITIVE, name
 from .net import fetch, fetch_json
 
@@ -39,8 +39,22 @@ def pageviews(codes, end, cache):
         if len(v) > 10:
             cache[c] = {"day": z, "views": v}
         time.sleep(.3)
-    fresh = (end - timedelta(days=5)).strftime("%Y%m%d")
-    return {c: x["views"] for c, x in cache.items() if x["day"] >= fresh}
+    return cache
+
+
+def population(code):
+    years = data.series("SP.POP.TOTL").get(code, {})
+    return years[max(years)] if years else 0
+
+
+def signals(cache, end):
+    """({code: usual daily views}, {code: growth}). Popularity changes slowly, so measurements up to 90 days old
+    still count when Wikimedia refuses requests. Growth is only taken from data of the last 5 days."""
+    day = lambda n: (end - timedelta(days=n)).strftime("%Y%m%d")
+    usual = {c: float(np.median(x["views"])) for c, x in cache.items() if x["day"] >= day(90)}
+    growth = {c: float(np.mean(x["views"][-3:]) / max(np.median(x["views"][:-3]), 1))
+              for c, x in cache.items() if x["day"] >= day(5)}
+    return usual, growth
 
 
 def _items(xml, *tags):
@@ -93,7 +107,7 @@ def collect(codes):
     end = store.now() - timedelta(days=2)
     old = store.load("trends", {})
     cache = old.get("pageviews", {})
-    views = pageviews(codes, end, cache)
+    usual, growth = signals(pageviews(codes, end, cache), end)
     news, vetted = None, old.get("news_at")  # headlines are never stored, only the resulting flags
     try:
         news, vetted = headlines(), store.iso(store.now())
@@ -102,11 +116,13 @@ def collect(codes):
     # Without news from the last 36 hours nobody can tell whether a country is in the middle of a tragedy.
     checked = bool(vetted) and (store.now() - store.parse(vetted)).total_seconds() < 36 * 3600
     res = {}
-    base = sorted(np.mean(v) for v in views.values())
+    if len(usual) < 20:  # no usable measurements: population is a rough stand-in for how well known a country is
+        store.log("trend_fallback", source="population")
+        usual = {c: p for c in codes if (p := population(c))}
+    base = sorted(usual.values())
     for c in codes:
-        v = views.get(c)
-        pop = float(np.searchsorted(base, np.mean(v)) / max(len(base), 1)) if v else 0.3
-        vel = float(np.mean(v[-3:]) / max(np.median(v[:-3]), 1)) if v else 1.0
+        pop = float(np.searchsorted(base, usual[c]) / len(base)) if c in usual else 0.3
+        vel = growth.get(c, 1.0)
         pat = re.compile(rf"\b{re.escape(name(c))}\b")
         if news is None:  # reuse the last verdict; unknown countries count as unsafe
             last = old.get("countries", {}).get(c, {})
