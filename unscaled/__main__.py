@@ -67,7 +67,7 @@ def run():
     t0, errors = time.time(), []
     st = store.load("status", {})
     st.update(last_run=store.iso(store.now()), paused=publish.paused())
-    st.pop("publishing_enabled", None)
+    st.pop("connected", None)
     posts = store.load("posts", [])
     try:
         if not cost.runtime_ok():
@@ -110,8 +110,8 @@ def cycle(st, posts, errors):
     if not ready:
         raise publish.PublishError("no released and working channel")
     # The services are asked as well: if saving our state ever failed, days are still not filled twice.
-    taken = set().union(*hub.scheduled_days(ready).values())
-    todo = [d for d in missing_days(posts, ready) if d[0] not in taken]
+    taken = hub.scheduled_days(ready)
+    todo = [(day, free) for day, pfs in missing_days(posts, ready) if (free := [pf for pf in pfs if day not in taken[pf]])]
     if not todo:
         return
     tr = trends.collect(ideas.KNOWN)
@@ -138,17 +138,19 @@ def cycle(st, posts, errors):
 
 
 def missing_days(posts, ready):
-    """Days in the horizon without a post. A partly failed day is not re-rendered, it just loses a channel."""
+    """Days in the horizon without a post. A partly failed day is not re-rendered, it just loses a channel.
+    A platform that has never had a post gets its own videos for days the others already filled."""
     cfg, now = config.CFG["publishing"], store.now()
     have = {p["day"] for p in posts if p["channels"]}
+    new = set(ready) - {pf for p in posts for pf in p["channels"]}
     out = []
     for k in range(cfg["queue_days"] + 1):
         day = (now + timedelta(days=k)).strftime("%Y-%m-%d")
-        if day in have:
-            continue
         if k == 0 and now.hour >= 15:  # too late for today's first slot
             continue
-        out.append((day, [pf for pf in publish.PLATFORMS if pf in ready]))
+        pfs = [pf for pf in publish.PLATFORMS if pf in (new if day in have else ready)]
+        if pfs:
+            out.append((day, pfs))
     return out[:cfg["max_new_per_run"]]
 
 

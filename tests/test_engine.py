@@ -353,3 +353,13 @@ def test_rejected_token_is_explained_without_revealing_it(stored, kind, monkeypa
     assert kind in str(e.value) and "secret" not in str(e.value) and "0abc" not in str(e.value)
     if stored.startswith('"'):
         assert youtube.refresh_token() == "1//0abc_def-" + "x" * 80
+
+
+def test_new_platform_starts_at_once_and_never_doubles_a_day(monkeypatch):
+    monkeypatch.setattr(store, "now", lambda: datetime(2027, 1, 5, 9, tzinfo=timezone.utc))
+    days = ["2027-01-05", "2027-01-06", "2027-01-07"]
+    posts = [{"day": d, "channels": {"youtube": {}}} for d in days]
+    assert app.missing_days(posts, {"youtube": 1}) == []
+    assert app.missing_days(posts, {"youtube": 1, "tiktok": 1}) == [(d, ["tiktok"]) for d in days]
+    posts.append({"day": days[0], "channels": {"tiktok": {}}})  # from now on it follows the common plan
+    assert app.missing_days(posts, {"youtube": 1, "tiktok": 1}) == []
