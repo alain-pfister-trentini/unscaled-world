@@ -2,6 +2,7 @@
 Same interface as publish.Buffer. Scheduling: upload as private, YouTube makes it public at publishAt."""
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -24,6 +25,23 @@ def configured():
     return all(os.environ.get(k) for k in SECRETS)
 
 
+def refresh_token():
+    """The token itself, even if quotes or the whole JSON answer were pasted around it."""
+    raw = os.environ["YOUTUBE_REFRESH_TOKEN"].strip()
+    m = re.search(r"1//[\w-]+", raw)
+    return m.group() if m else raw
+
+
+def token_kind():
+    """What was stored as refresh token, described without revealing any of it."""
+    t = refresh_token()
+    for start, kind in (("1//", "Format eines Refresh Tokens"), ("4/", "ein Authorization Code statt des Refresh Tokens"),
+                        ("ya29.", "ein Access Token statt des Refresh Tokens"), ("GOCSPX-", "der Clientschlüssel statt des Refresh Tokens")):
+        if t.startswith(start):
+            return kind + (", aber auffällig kurz" if start == "1//" and len(t) < 60 else "")
+    return "kein bekanntes Token-Format"
+
+
 class YouTube:
     def __init__(self, opener=urllib.request.urlopen):
         self._open, self._token, self.uploads_list = opener, None, None
@@ -36,13 +54,15 @@ class YouTube:
                 with self._open(req, timeout=timeout) as r:
                     return r.headers, r.read()
             except urllib.error.HTTPError as e:
+                detail = ""
                 try:
-                    err = json.loads(e.read())["error"]
+                    res = json.loads(e.read())
+                    err, detail = res["error"], str(res.get("error_description", ""))[:80]
                     reason = err if isinstance(err, str) else err.get("errors", [{}])[0].get("reason") or err.get("status", "")
                 except (ValueError, KeyError, IndexError, TypeError):
                     reason = ""
                 if reason == "invalid_grant":
-                    raise PublishError("YouTube: Zugriff abgelaufen, YOUTUBE_REFRESH_TOKEN erneuern") from None
+                    raise PublishError(f"YouTube: Google lehnt YOUTUBE_REFRESH_TOKEN ab ({detail}); gespeichert ist: {token_kind()}") from None
                 if reason in ("quotaExceeded", "rateLimitExceeded", "uploadLimitExceeded") or e.code == 429:
                     raise RateLimited(f"YouTube limit reached ({reason}); next run continues") from None
                 if e.code < 500 or i == tries - 1:
@@ -56,7 +76,7 @@ class YouTube:
         if not self._token:
             body = urllib.parse.urlencode({
                 "client_id": os.environ["YOUTUBE_CLIENT_ID"].strip(), "client_secret": os.environ["YOUTUBE_CLIENT_SECRET"].strip(),
-                "refresh_token": os.environ["YOUTUBE_REFRESH_TOKEN"].strip(), "grant_type": "refresh_token"}).encode()
+                "refresh_token": refresh_token(), "grant_type": "refresh_token"}).encode()
             self._token = json.loads(self._call(TOKEN, body)[1])["access_token"]
         return {"Authorization": f"Bearer {self._token}"}
 

@@ -1,3 +1,4 @@
+import io
 import json
 import urllib.error
 from datetime import datetime, timedelta, timezone
@@ -337,3 +338,18 @@ def test_better_retention_wins_at_equal_views():
     post = lambda pct: {"channels": {"youtube": {"status": "sent", "due": due, "metrics": {"views": 500, "avgViewPercentage": pct}}}}
     a, b = growth.rewards([post(95), post(40)])
     assert a[2] > b[2]
+
+
+@pytest.mark.parametrize("stored,kind", [
+    ('"refresh_token": "1//0abc_def-%s",' % ("x" * 80), "Format eines Refresh Tokens"), ("1//0abc", "kurz"),
+    ("4/0Asecret", "Authorization Code"), ("ya29.secret", "Access Token"), ("secret", "kein bekanntes")])
+def test_rejected_token_is_explained_without_revealing_it(stored, kind, monkeypatch, yt_env):
+    monkeypatch.setenv("YOUTUBE_REFRESH_TOKEN", stored)
+
+    def refuse(req, timeout=0):
+        raise urllib.error.HTTPError(req.full_url, 400, "", {}, io.BytesIO(b'{"error":"invalid_grant","error_description":"Bad Request"}'))
+    with pytest.raises(publish.PublishError) as e:
+        youtube.YouTube(refuse).connect()
+    assert kind in str(e.value) and "secret" not in str(e.value) and "0abc" not in str(e.value)
+    if stored.startswith('"'):
+        assert youtube.refresh_token() == "1//0abc_def-" + "x" * 80
