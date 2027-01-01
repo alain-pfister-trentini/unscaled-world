@@ -9,12 +9,12 @@
      "follows": 0,
      "likes": 8,
      "shares": 0,
-     "views": 547
+     "views": 1041
     },
     "public": "2026-12-31T15:32:50Z",
     "slot": "15:30",
     "status": "sent",
-    "synced": "2026-12-31T20:46:10Z",
+    "synced": "2027-01-01T15:06:18Z",
     "url": "https://www.youtube.com/shorts/2J-kit58tjg"
    }
   },
@@ -99,9 +99,18 @@
    "tiktok": {
     "due": "2026-12-31T20:30:00Z",
     "id": "6b366ab5e2ea5b483656cb0f",
+    "metrics": {
+     "averageTimeWatched": 16.64,
+     "avgViewPercentage": 86.7,
+     "engagementRate": 100,
+     "likes": 1,
+     "totalTimeWatched": 1.38,
+     "views": 1
+    },
+    "public": "2027-01-01T15:06:18Z",
     "slot": "20:30",
     "status": "sent",
-    "synced": "2026-12-31T20:46:10Z",
+    "synced": "2027-01-01T15:06:18Z",
     "url": "https://tiktok.com/@unscaled.world/video/7725568275219778855"
    }
   },
@@ -235,5 +244,45 @@
   "hook": "lying",
   "key": "true_size:FIN:MOZ",
   "title": "Your map is lying about Finland"
+ },
+ {
+  "channels": {
+   "instagram": {
+    "due": "2027-01-03T17:30:00Z",
+    "id": "6b37c10a392b2fb2d3bf527f",
+    "status": "scheduled"
+   },
+   "tiktok": {
+    "due": "2027-01-03T16:30:00Z",
+    "id": "6b37c1095491fab3503261ab",
+    "status": "scheduled"
+   },
+   "youtube": {
+    "due": "2027-01-03T15:30:00Z",
+    "id": "VCON8JBrS0g",
+    "status": "scheduled"
+   }
+  },
+  "countries": [
+   "ITA",
+   "THA",
+   "CRI",
+   "TUN"
+  ],
+  "created": "2027-01-01T15:06:47Z",
+  "day": "2027-01-03",
+  "duration": 25.3,
+  "facts": [
+   "Italy: population 58,943,100 (2025)",
+   "Thailand: population 71,619,900 (2025)",
+   "Costa Rica: population 5,152,950 (2025)",
+   "Tunisia: population 12,348,600 (2025)",
+   "4 rounds"
+  ],
+  "format": "shape_quiz",
+  "hook": "all",
+  "key": "shape_quiz:CRI:ITA:THA:TUN",
+  "title": "Can you name all 4 countries by shape?",
+  "tried": []
  }
 ]

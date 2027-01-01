@@ -17,28 +17,28 @@
  "followers": {
   "youtube": 1
  },
- "last_run": "2026-12-31T20:46:10Z",
+ "last_run": "2027-01-01T15:06:17Z",
  "limits": {
-  "15m": 143,
-  "24h": 537,
-  "30d": 2937
+  "15m": 139,
+  "24h": 589,
+  "30d": 2926
  },
  "paused": false,
  "queue": {
   "instagram": {
-   "free": 8,
+   "free": 7,
    "per_day": 50,
-   "waiting": 2
+   "waiting": 3
   },
   "tiktok": {
-   "free": 8,
+   "free": 7,
    "per_day": 30,
-   "waiting": 2
+   "waiting": 3
   },
   "youtube": {
-   "free": 100,
+   "free": 99,
    "per_day": null,
-   "waiting": 2
+   "waiting": 3
   }
  },
  "result": "ok"

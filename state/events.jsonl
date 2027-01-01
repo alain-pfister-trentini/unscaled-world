@@ -26,3 +26,10 @@
 {"at": "2026-12-31T15:10:18Z", "kind": "idea_chosen", "key": "true_size:FIN:MOZ", "hook": "lying", "score": 0.688, "factors": {"popularity": 0.433, "velocity": 0.525, "competition": 0.5, "relevance": 0.95, "virality": 0.769, "effort": 0.8, "monetisation": 0.7}}
 {"at": "2026-12-31T15:10:35Z", "kind": "rendered", "key": "true_size:FIN:MOZ", "seconds": 18.9, "took": 17.3}
 {"at": "2026-12-31T15:10:37Z", "kind": "scheduled", "platform": "instagram", "key": "true_size:FIN:MOZ", "due": "2027-01-02T21:00:00Z"}
+{"at": "2027-01-01T15:06:24Z", "kind": "trend_source_limited", "source": "pageviews", "error": "HTTP Error 429: Too Many Requests"}
+{"at": "2027-01-01T15:06:26Z", "kind": "trend_source_limited", "source": "un_news", "error": "not well-formed (invalid token): line 1, column 0"}
+{"at": "2027-01-01T15:06:27Z", "kind": "idea_chosen", "key": "shape_quiz:CRI:ITA:THA:TUN", "hook": "all", "score": 0.584, "factors": {"popularity": 0.344, "velocity": 0.624, "competition": 0.4, "relevance": 0.85, "virality": 0.7, "effort": 0.9, "monetisation": 0.6}}
+{"at": "2027-01-01T15:06:47Z", "kind": "rendered", "key": "shape_quiz:CRI:ITA:THA:TUN", "seconds": 25.3, "took": 19.9}
+{"at": "2027-01-01T15:06:49Z", "kind": "scheduled", "platform": "tiktok", "key": "shape_quiz:CRI:ITA:THA:TUN", "due": "2027-01-03T16:30:00Z"}
+{"at": "2027-01-01T15:06:50Z", "kind": "scheduled", "platform": "instagram", "key": "shape_quiz:CRI:ITA:THA:TUN", "due": "2027-01-03T17:30:00Z"}
+{"at": "2027-01-01T15:06:50Z", "kind": "scheduled", "platform": "youtube", "key": "shape_quiz:CRI:ITA:THA:TUN", "due": "2027-01-03T15:30:00Z"}
