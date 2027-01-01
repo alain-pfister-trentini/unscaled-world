@@ -28,7 +28,9 @@ Google und Buffer verlangen wahre Angaben zur Person. Ein Google-Konto genügt a
 
 TikTok und Instagram haben über Buffer keinen privaten Modus. Dort ist erst der erste öffentliche Beitrag der Zustellnachweis.
 
-## Was täglich passiert (06:23 UTC)
+## Was täglich passiert (06:23 UTC, Sicherheitslauf 18:41 UTC)
+GitHub startet geplante Läufe teils Stunden später (am 1.1.2027 fast 9 Stunden). Der zweite Lauf füllt nur, was noch fehlt.
+
 Messwerte holen → Frequenz und Zeiten entscheiden ([ADAPTIVE.md](ADAPTIVE.md)) → Trends und Krisenlage prüfen → fehlende Tage (heute bis übermorgen) füllen → Video erzeugen → Qualitäts-Gate →
 in Buffer einplanen → Zustand und Dashboard ins Repo schreiben. Fällt ein Lauf aus, sind die nächsten zwei Tage bereits eingeplant.
 
