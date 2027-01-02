@@ -17,11 +17,11 @@
  "followers": {
   "youtube": 1
  },
- "last_run": "2027-01-02T00:05:53Z",
+ "last_run": "2027-01-02T13:51:56Z",
  "limits": {
-  "15m": 139,
-  "24h": 571,
-  "30d": 2908
+  "15m": 143,
+  "24h": 564,
+  "30d": 2901
  },
  "paused": false,
  "queue": {
@@ -36,7 +36,7 @@
    "waiting": 3
   },
   "youtube": {
-   "free": 99,
+   "free": 100,
    "per_day": null,
    "waiting": 2
   }
